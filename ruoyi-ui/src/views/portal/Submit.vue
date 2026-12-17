@@ -4,10 +4,6 @@
       <p class="p-eyebrow">Submit · 作品投稿</p>
       <h1 class="p-display">{{ form.projectId ? '编辑作品' : '提交你的创造' }}</h1>
     </div>
-    <el-alert v-if="checked && !confirmed" type="warning" :closable="false" class="mb">
-      无编辑权限，请先 <router-link to="/portal/registration">查看团队</router-link>。
-    </el-alert>
-
     <el-form v-if="confirmed" ref="form" :model="form" label-width="120px" class="p-card submit-card p-reveal p-d1" v-loading="loading">
       <el-form-item label="作品名称" required>
         <el-input v-model="form.projectName" maxlength="128" placeholder="给作品起个名字" @blur="checkName" />
@@ -60,14 +56,14 @@
       <el-form-item>
         <el-button @click="save('draft')" :loading="saving">存为草稿</el-button>
         <el-button v-if="leader" type="primary" @click="saveAndSubmit" :loading="saving">保存并提交</el-button>
-        <el-button @click="$router.push('/portal/my-works')">返回我的作品</el-button>
+        <el-button @click="$router.push('/portal/my-works')">返回作品投稿</el-button>
       </el-form-item>
     </el-form>
   </div>
 </template>
 
 <script>
-import { formSchema, createProject, updateProject, submitProject, myProject, checkProjectName, myConfirm, registrationInfo } from '@/api/contest/portal'
+import { formSchema, createProject, updateProject, submitProject, myProject, checkProjectName, submissionInfo } from '@/api/contest/portal'
 import ContestUpload from '@/components/ContestUpload'
 
 export default {
@@ -75,17 +71,16 @@ export default {
   components: { ContestUpload },
   data() {
     return {
-      leader: false, loading: false, saving: false, confirmed: false, checked: false,
+      leader: false, loading: false, saving: false, confirmed: false,
       schema: [], formData: {},
       form: { projectId: null, revision: 0, projectName: '', track: 'A', direction: '', teacherName: '', teamMembers: '', summary: '', demoUrl: '', materialUrl: '', coverUrl: '' }
     }
   },
-  created() {
-    Promise.all([myConfirm(), registrationInfo()]).then(([res, info]) => {
-      this.leader = !!res.data && res.data.userId === res.data.leaderId
-      this.confirmed = !!(res.data && res.data.confirmStatus === '0' && (this.leader || info.data.memberEdit))
-      this.checked = true
-    })
+  async created() {
+    const { data } = await submissionInfo()
+    if (!data.canEdit) return this.$router.replace('/portal/my-works')
+    this.leader = data.leader
+    this.confirmed = true
     const id = this.$route.query.id
     if (id) {
       this.loading = true

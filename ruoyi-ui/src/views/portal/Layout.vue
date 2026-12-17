@@ -18,9 +18,8 @@
         <div class="nav-user">
           <template v-if="loggedIn">
             <router-link to="/portal/registration" class="nav-link-plain">我的团队</router-link>
-            <router-link to="/portal/my-works" class="nav-link-plain">团队作品</router-link>
+            <router-link to="/portal/my-works" class="nav-link-plain">作品投稿</router-link>
             <router-link to="/portal/my-info" class="nav-link-plain">{{ nickName }}</router-link>
-            <router-link to="/portal/submit" class="p-btn p-btn-sm">我要投稿</router-link>
             <a href="javascript:;" class="nav-exit" @click="logout">退出</a>
           </template>
           <template v-else>
@@ -94,6 +93,7 @@ export default {
 .nav-links a.router-link-active { color: var(--neon-cyan); font-weight: 700; }
 .nav-user { display: flex; align-items: center; gap: 18px; }
 .nav-link-plain { color: var(--text-2); text-decoration: none; font-family: var(--font-mono); font-size: 14px; transition: color var(--dur-fast); }
+.nav-link-plain.router-link-active { color: var(--ink); font-weight: 700; }
 .nav-link-plain:hover { color: var(--neon-cyan); }
 .nav-exit { color: var(--text-3); font-family: var(--font-mono); font-size: 12px; text-decoration: none; }
 .nav-exit:hover { color: var(--danger); }

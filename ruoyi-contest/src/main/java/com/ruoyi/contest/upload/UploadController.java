@@ -19,6 +19,16 @@ import com.ruoyi.common.core.domain.AjaxResult;
 public class UploadController
 {
     @Autowired private OssService ossService;
+    @Autowired private com.ruoyi.contest.service.ContestService contest;
+    @Autowired private com.ruoyi.contest.service.TeamService teams;
+
+    private void requireEditor() {
+        contest.requireSubmissionPeriod();
+        var me = contest.requireConfirmed(com.ruoyi.common.utils.SecurityUtils.getUserId());
+        teams.ready(me.teamId);
+        if (!me.userId.equals(me.leaderId) && teams.rules().edit()==0)
+            throw new com.ruoyi.common.exception.ServiceException("仅队长可上传作品");
+    }
 
     @Anonymous
     @GetMapping("/config")
@@ -30,12 +40,14 @@ public class UploadController
     @GetMapping("/sts")
     public AjaxResult sts()
     {
+        requireEditor();
         return AjaxResult.success(ossService.sts());
     }
 
     @GetMapping("/policy")
     public AjaxResult policy()
     {
+        requireEditor();
         return AjaxResult.success(ossService.postPolicy());
     }
 }

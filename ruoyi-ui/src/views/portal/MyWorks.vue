@@ -2,17 +2,25 @@
   <div class="my-works">
     <div class="page-head p-reveal">
       <div>
-        <p class="p-eyebrow">My Works · 团队作品</p>
-        <h1 class="p-display">团队参赛作品</h1>
+        <p class="p-eyebrow">{{ info.teamName || '参赛中心' }} · Submission</p>
+        <h1 class="p-display">作品投稿</h1>
       </div>
-      <el-button v-if="canEdit && total < workMax" type="primary" @click="$router.push('/portal/submit')">新建投稿</el-button>
+      <el-button v-if="info.canEdit && total < info.workMax" type="primary" @click="$router.push('/portal/submit')">新建投稿</el-button>
     </div>
 
-    <el-table :data="rows" v-loading="loading" class="card-table p-reveal p-d1">
+    <section v-if="info.phase" class="p-card period">
+      <strong>{{ phaseText }}</strong>
+      <p v-if="info.start">{{ parseTime(info.start) }} 至 {{ parseTime(info.end) }}</p>
+      <p v-if="!info.teamName">请先完成团队报名。<router-link to="/portal/registration">查看报名</router-link></p>
+      <p v-else-if="!info.ready">团队报名尚未完成，请核对人数和待确认邀请。<router-link to="/portal/registration">我的团队</router-link></p>
+      <p v-else-if="info.phase === 'open'">{{ info.canEdit ? '可编辑草稿，由队长正式提交。' : '本场仅队长可编辑和提交。' }}每队最多 {{ info.workMax }} 件作品。</p>
+      <p v-else-if="info.phase === 'upcoming'">团队报名已完成，开放后即可创建和编辑作品。</p>
+      <p v-else>当前仅可查看已有作品和材料。</p>
+    </section>
+    <el-table v-if="total || info.canEdit" :data="rows" empty-text="暂无作品，点击「新建投稿」开始创作" v-loading="loading" class="card-table p-reveal p-d1">
       <el-table-column label="作品名称" prop="projectName" min-width="180">
         <template slot-scope="s">
-          <span v-if="['draft','rejected'].includes(s.row.status)">{{ s.row.projectName }}</span>
-          <router-link v-else :to="'/portal/works/' + s.row.projectId" class="name-link">{{ s.row.projectName }}</router-link>
+          <el-button type="text" class="name-link" @click="detail = s.row">{{ s.row.projectName }}</el-button>
         </template>
       </el-table-column>
       <el-table-column label="赛道" prop="track" width="70" />
@@ -25,15 +33,30 @@
       <el-table-column label="提交时间" prop="submitTime" width="160" />
       <el-table-column label="操作" width="260">
         <template slot-scope="s">
-          <el-button size="mini" @click="$router.push('/portal/submit?id=' + s.row.projectId)" :disabled="!editable(s.row)">编辑</el-button>
-          <el-button size="mini" type="primary" v-if="leader" @click="doSubmit(s.row)" :disabled="!editable(s.row)">提交</el-button>
+          <el-button v-if="editable(s.row)" size="mini" @click="$router.push('/portal/submit?id=' + s.row.projectId)">编辑</el-button>
+          <el-button size="mini" type="primary" v-if="info.leader && editable(s.row)" @click="doSubmit(s.row)">提交</el-button>
           <el-button size="mini" @click="openMaterials(s.row)">材料</el-button>
-          <el-button size="mini" type="danger" v-if="leader" @click="doDelete(s.row)" :disabled="s.row.status !== 'draft'">删除</el-button>
+          <el-button size="mini" type="danger" v-if="info.leader && info.canEdit && s.row.status === 'draft'" @click="doDelete(s.row)">删除</el-button>
         </template>
       </el-table-column>
     </el-table>
     <pagination v-show="total > 0" :total="total" :page.sync="query.pageNum" :limit.sync="query.pageSize" @pagination="load" />
 
+    <section v-if="info.recent && info.recent.length" class="p-card period">
+      <strong>投稿动态</strong>
+      <p v-for="log in info.recent" :key="log.log_id">{{ log.oper_name }} · {{ log.detail }} · {{ parseTime(log.oper_time) }}</p>
+    </section>
+    <el-dialog :visible="!!detail" title="作品详情" width="min(580px,94vw)" @close="detail = null">
+      <div v-if="detail" class="detail">
+        <h3>{{ detail.projectName }}</h3>
+        <p>{{ detail.track }} 赛道 · {{ statusText(detail.status) }}</p>
+        <p v-if="detail.direction">{{ detail.direction }}</p>
+        <p>{{ detail.summary || '尚未填写作品简介' }}</p>
+        <p v-if="detail.teamMembers">{{ detail.teamMembers }}</p>
+        <p v-if="detail.demoUrl"><a :href="$safeUrl(detail.demoUrl)" target="_blank" rel="noopener">查看演示</a></p>
+        <p v-if="detail.materialUrl"><a :href="$safeUrl(detail.materialUrl)" target="_blank" rel="noopener">查看附件</a></p>
+      </div>
+    </el-dialog>
     <el-dialog :title="'过程材料 - ' + (current.projectName || '')" :visible.sync="matVisible" width="min(640px,94vw)">
       <el-form v-if="editable(current)" :inline="true" @submit.native.prevent>
         <el-form-item><el-input v-model="matForm.materialName" placeholder="材料名称" style="width: 180px" /></el-form-item>
@@ -54,7 +77,7 @@
 </template>
 
 <script>
-import { registrationInfo, myConfirm, myWorks, submitProject, deleteProject, projectMaterials, addMaterial, removeMaterial } from '@/api/contest/portal'
+import { submissionInfo, myWorks, submitProject, deleteProject, projectMaterials, addMaterial, removeMaterial } from '@/api/contest/portal'
 import ContestUpload from '@/components/ContestUpload'
 
 export default {
@@ -62,19 +85,20 @@ export default {
   components: { ContestUpload },
   data() {
     return {
-      leader: false, canEdit: false, workMax: 0, loading: false, rows: [], total: 0,
+      info: {}, detail: null, loading: false, rows: [], total: 0,
       query: { pageNum: 1, pageSize: 10 },
       matVisible: false, current: {}, materials: [],
       matForm: { materialName: '', fileUrl: '' }
     }
   },
+  computed: {
+    phaseText() {
+      return { upcoming: '投稿尚未开始', open: '投稿进行中', ended: '投稿已截止', closed: '投稿暂未开放' }[this.info.phase]
+    }
+  },
   async created() {
-    const [me, info] = await Promise.all([myConfirm(), registrationInfo()])
-    if (!me.data || me.data.confirmStatus !== '0') return this.$router.replace('/portal/registration')
-    this.leader = me.data.userId === me.data.leaderId
-    this.canEdit = this.leader || !!info.data.memberEdit
-    this.workMax = info.data.workMax
-    this.load()
+    this.info = (await submissionInfo()).data
+    if (this.info.teamName) this.load()
   },
   methods: {
     load() {
@@ -84,7 +108,7 @@ export default {
         this.total = res.total || 0
       }).finally(() => { this.loading = false })
     },
-    editable(row) { return this.canEdit && ['draft', 'rejected'].includes(row.status) },
+    editable(row) { return this.info.canEdit && ['draft', 'rejected'].includes(row.status) },
     statusText(s) {
       return { draft: '草稿', submitted: '已提交', reviewing: '评审中', shortlisted: '已入围', awarded: '获奖', rejected: '未入围' }[s] || s
     },
@@ -126,10 +150,14 @@ export default {
 </script>
 
 <style scoped>
-.page-head { display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: var(--sp-5); gap: var(--sp-4); }
+.period { margin: 18px 0; padding: 20px; }
+.period strong, .period a { color: var(--ink); }
+.period p { margin: 10px 0 0; font-size: 14px; line-height: 1.65; color: var(--text-2); }
+.page-head { flex-wrap: wrap; display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: var(--sp-5); gap: var(--sp-4); }
 .page-head .p-eyebrow { margin: 0 0 var(--sp-3); }
 .page-head h1 { font-size: 34px; margin: 0; }
 .card-table { background: var(--card); border: 1px solid var(--line); border-radius: var(--r-s); }
+.detail, .name-link { white-space: pre-wrap; overflow-wrap: anywhere; }
 .name-link { color: var(--ink); text-decoration: none; font-weight: 600; border-bottom: 1px solid var(--line-2); }
 .name-link:hover { color: var(--gold-2); border-color: var(--gold); }
 </style>

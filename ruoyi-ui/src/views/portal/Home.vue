@@ -10,7 +10,7 @@
           </div>
           <div class="hero-actions">
             <router-link to="/portal/registration" class="p-btn">{{ registration.open ? '立即报名' : '查看报名' }}</router-link>
-            <router-link v-if="registration.submitOpen" to="/portal/submit" class="p-btn p-btn-ghost">立即投稿</router-link>
+            <router-link v-if="registration.submitOpen" to="/portal/my-works" class="p-btn p-btn-ghost">立即投稿</router-link>
             <router-link to="/portal/works" class="p-btn p-btn-ghost">作品广场</router-link>
           </div>
         </div>

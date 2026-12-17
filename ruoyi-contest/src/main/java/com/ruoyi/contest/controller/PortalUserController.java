@@ -75,6 +75,24 @@ public class PortalUserController extends BaseController {
     }
 
     // ---- 我的作品 ----
+    @GetMapping("/submission")
+    public AjaxResult submission() {
+        var data = contestService.submissionWindow();
+        ContestConfirm me = contestService.myConfirm(SecurityUtils.getUserId());
+        if (me != null && "0".equals(me.confirmStatus)) {
+            var rules = teams.rules();
+            boolean leader = me.userId.equals(me.leaderId);
+            boolean ready = teams.isReady(me.teamId);
+            data.put("teamName", me.teamName);
+            data.put("ready", ready);
+            data.put("leader", leader);
+            data.put("canEdit", ready && "open".equals(data.get("phase")) && (leader || rules.edit()==1));
+            data.put("workMax", rules.works());
+            data.put("recent", teams.recent(me.teamId));
+        }
+        return success(data);
+    }
+
     @GetMapping("/my-works")
     public TableDataInfo myWorks(Project query) {
         query.userId = null;

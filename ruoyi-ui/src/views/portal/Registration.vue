@@ -9,10 +9,9 @@
           <el-tag :type="ready ? 'success' : 'warning'">{{ ready ? '报名成功' : '待组队完成' }}</el-tag>
         </div>
         <p>已加入 {{ team.members.length }} 人 · 待确认 {{ team.pending }} 人 · 每队 {{ info.teamMin }} 至 {{ info.teamMax }} 人</p>
-        <p v-if="!ready">全员确认且人数符合要求后可正式提交作品。</p>
+        <p v-if="!ready">全员确认且人数符合要求后，团队报名自动完成。</p>
         <p v-if="entry.source === 'import'">学校已导入本队，名单变更请联系管理员。</p>
         <div class="line">
-          <router-link class="p-btn p-btn-sm" to="/portal/my-works">团队作品 · {{ team.works.length }}</router-link>
           <router-link to="/portal/progress">查看赛程 →</router-link>
         </div>
       </div>
@@ -40,15 +39,6 @@
             <el-button type="primary" :loading="busy" @click="change('invite',person)">生成邀请</el-button>
           </div>
         </template>
-      </div>
-      <div class="p-card">
-        <h2>团队作品</h2>
-        <div v-for="w in team.works" :key="w.projectId" class="line member">
-          <strong>{{ w.projectName }}</strong><router-link to="/portal/my-works">{{ ['draft','rejected'].includes(w.status) ? '查看草稿' : '查看进度' }} →</router-link>
-        </div>
-        <p v-if="!team.works.length">还没有作品。{{ info.memberEdit ? '全队可协作编辑草稿，由队长正式提交。' : '仅队长可编辑和提交。' }}</p>
-        <router-link v-if="team.works.length < info.workMax && (leader || info.memberEdit)" class="p-btn p-btn-sm" to="/portal/submit">新建作品</router-link>
-        <p v-for="log in team.recent" :key="log.log_id">{{ log.oper_name }} · {{ log.detail }} · {{ parseTime(log.oper_time) }}</p>
       </div>
       <el-collapse class="p-card">
         <el-collapse-item title="我的报名资料">
@@ -105,7 +95,7 @@ export default {
     active() { return this.entry && this.entry.confirmStatus === '0' },
     leader() { return this.entry.userId === this.entry.leaderId },
     ready() { return !this.team.pending && this.team.members.length >= this.info.teamMin && this.team.members.length <= this.info.teamMax },
-    manage() { return this.leader && this.info.open && this.entry.source === 'self' && this.team.works.every(w => ['draft', 'rejected'].includes(w.status)) }
+    manage() { return this.leader && this.info.open && this.entry.source === 'self' && !this.team.locked }
   },
   watch: {
     invite() { this.target = '' }

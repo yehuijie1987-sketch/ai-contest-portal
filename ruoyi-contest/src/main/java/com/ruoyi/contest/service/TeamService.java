@@ -70,10 +70,14 @@ public class TeamService {
             throw new ServiceException("团队作品已达上限，请到团队作品中编辑已有草稿");
     }
 
-    public void ready(Long id) {
+    public boolean isReady(Long id) {
         int size=count(id,"biz_contest_confirm",ACTIVE);
         Rules r=rules();
-        if (pending(id)>0 || size<r.min || size>r.max) throw new ServiceException("请先完成队员确认并满足参赛人数要求");
+        return pending(id)==0 && size>=r.min && size<=r.max;
+    }
+
+    public void ready(Long id) {
+        if (!isReady(id)) throw new ServiceException("请先完成队员确认并满足参赛人数要求");
     }
 
     public List<Map<String,Object>> members(Long id) {
@@ -86,9 +90,11 @@ public class TeamService {
         if (c==null || !"0".equals(c.confirmStatus)) return Map.of();
         Long id=c.teamId;
         var invites=c.userId.equals(c.leaderId) ? db.queryForList("select token,real_name as realName from biz_team_invite where team_id=?",id) : List.of();
-        var works=db.queryForList("select project_id as projectId,project_name as projectName,status from biz_project"+SCOPE+" and del_flag='0'",getSchoolId(),getContestId(),id);
-        var recent=db.queryForList("select l.log_id,l.oper_name,l.oper_time,l.detail from biz_project_log l join biz_project p using(project_id,school_id,contest_id) where p.school_id=? and p.contest_id=? and p.team_id=? and p.del_flag='0' order by l.log_id desc limit 5",getSchoolId(),getContestId(),id);
-        return Map.of("members",members(id),"pending",pending(id),"invites",invites,"works",works,"recent",recent);
+        return Map.of("members",members(id),"pending",pending(id),"invites",invites,"locked",locked(id));
+    }
+
+    public List<Map<String,Object>> recent(Long id) {
+        return db.queryForList("select l.log_id,l.oper_name,l.oper_time,l.detail from biz_project_log l join biz_project p using(project_id,school_id,contest_id) where p.school_id=? and p.contest_id=? and p.team_id=? and p.del_flag='0' order by l.log_id desc limit 5",getSchoolId(),getContestId(),id);
     }
 
     public String invitedTeam(String token) {
@@ -110,8 +116,12 @@ public class TeamService {
         return id;
     }
 
+    private boolean locked(Long id) {
+        return count(id,"biz_project"," and del_flag='0' and status not in ('draft','rejected')")>0;
+    }
+
     public void requireMutable(Long id) {
-        if (count(id,"biz_project"," and del_flag='0' and status not in ('draft','rejected')")>0)
+        if (locked(id))
             throw new ServiceException("作品已提交，不能变更队伍");
     }
 

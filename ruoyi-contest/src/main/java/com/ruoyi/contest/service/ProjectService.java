@@ -82,6 +82,7 @@ public class ProjectService {
 
     @Transactional(isolation = Isolation.READ_COMMITTED)
     public Project create(Project p) {
+        contestService.requireSubmissionPeriod();
         Long userId = SecurityUtils.getUserId();
         ContestConfirm confirm = contestService.requireConfirmed(userId);
         if (p.projectName == null || p.projectName.isBlank()) throw new ServiceException("请填写作品名称");
@@ -94,6 +95,7 @@ public class ProjectService {
         p.userId = teams.lock(p.teamId);
         teams.checkMember(p.teamId,userId);
         checkEditor(p);
+        teams.ready(p.teamId);
         teams.checkCapacity(p.teamId);
         confirm = contestService.requireConfirmed(p.userId);
         p.revision = 0;
@@ -130,11 +132,14 @@ public class ProjectService {
     @Transactional(isolation = Isolation.READ_COMMITTED)
     public void submit(Long projectId) {
         Project p = forChange(projectId);
+        if (isAdmin()) {
+            contestService.requireSubmissionPeriod();
+            teams.ready(p.teamId);
+        }
         if (!isAdmin() && !p.userId.equals(SecurityUtils.getUserId())) throw new ServiceException("仅队长可提交或删除作品");
         if (!"draft".equals(p.status) && !"rejected".equals(p.status)) throw new ServiceException("当前状态不可提交");
-        if (!contestService.stageActive("submit")) throw new ServiceException("当前不在投稿阶段");
+
         contestService.requireConfirmed(p.userId);
-        teams.ready(p.teamId);
         formConfigService.validate(p.track, p.formData);
         if (p.demoUrl == null || p.demoUrl.isBlank()) throw new ServiceException("请填写演示地址/作品链接");
         checkSafeUrl(p.demoUrl, "演示地址");
@@ -228,10 +233,14 @@ public class ProjectService {
 
     // ---- 内部 ----
     private Project forChange(Long id) {
+        if (!isAdmin()) contestService.requireSubmissionPeriod();
         Project p=requireOwned(id);
         if (p.teamId==null && isAdmin()) return p;
         Long leader=teams.lock(p.teamId);
-        if (!isAdmin()) teams.checkMember(p.teamId,SecurityUtils.getUserId());
+        if (!isAdmin()) {
+            teams.checkMember(p.teamId,SecurityUtils.getUserId());
+            teams.ready(p.teamId);
+        }
         // 锁等待期间队长、作品状态或版本可能变化。
         Project current=projectMapper.lockProject(id,p.schoolId,p.contestId);
         if (current==null || !leader.equals(current.userId)) throw new ServiceException("作品归属已变化，请刷新");

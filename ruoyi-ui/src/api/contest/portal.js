@@ -114,3 +114,6 @@ function deviceId() {
   }
   return id
 }
+export function submissionInfo() {
+  return request({ url: '/portal/user/submission', method: 'get' })
+}

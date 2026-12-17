@@ -92,6 +92,24 @@ public class ContestService {
         return false;
     }
 
+    public void requireSubmissionPeriod() {
+        if (!stageActive("submit")) throw new ServiceException("当前不在投稿时段，请查看赛程");
+    }
+
+    public Map<String,Object> submissionWindow() {
+        Map<String,Object> result = new HashMap<>();
+        result.put("phase", "closed");
+        Date now = new Date();
+        for (ContestStage s : activeStages()) {
+            if (!"submit".equals(s.stageCode) || s.startTime == null || s.endTime == null) continue;
+            result.put("start", s.startTime);
+            result.put("end", s.endTime);
+            result.put("phase", now.before(s.startTime) ? "upcoming" : now.after(s.endTime) ? "ended" : "open");
+            break;
+        }
+        return result;
+    }
+
     public Map<String, Object> home() {
         Map<String, Object> data = new HashMap<>();
         data.put("stages", activeStages());

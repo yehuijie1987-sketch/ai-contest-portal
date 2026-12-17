@@ -156,4 +156,12 @@ class RegistrationTest {
             verify(confirms,times(2)).insert(argThat(c -> c.teamId==89L));
         }
     }
+
+    @Test void registrationAndSubmissionWindowsAreIndependent() {
+        doReturn(true).when(contest).stageActive("register");
+        doReturn(false,true).when(contest).stageActive("submit");
+        assertTrue(contest.stageActive("register"));
+        assertThrows(ServiceException.class, contest::requireSubmissionPeriod);
+        assertDoesNotThrow(contest::requireSubmissionPeriod);
+    }
 }
