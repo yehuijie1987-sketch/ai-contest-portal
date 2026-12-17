@@ -1,0 +1,66 @@
+/* ============================================================
+   大赛门户设计令牌 · YAI 街机赛博（Arcade Cyber）
+   深蓝黑 #070B14 + 多彩霓虹（青/粉/黄/绿/紫）+ 街机像素字 + 终端等宽
+   签名记忆点：发光粒子矩阵 + 游戏 HUD + PRESS START
+   ============================================================ */
+:root {
+  /* 主色 · 电光青 */
+  --ink: #22D3EE;
+  --ink-2: #67E8F9;
+  --ink-soft: rgba(34,211,238,.12);
+  /* 多彩霓虹 */
+  --neon-cyan: #22D3EE;
+  --neon-pink: #F472B6;
+  --neon-yellow: #FACC15;
+  --neon-green: #4ADE80;
+  --neon-violet: #A78BFA;
+  --neon-orange: #FB923C;
+  --gold: #FACC15;
+  --gold-2: #FDE047;
+  --gold-soft: rgba(250,204,21,.12);
+  --green: #4ADE80;
+  --green-soft: rgba(74,222,128,.12);
+  --silver: #94A3B8;
+  --bronze: #FB923C;
+  --danger: #FB7185;
+  --danger-soft: rgba(251,113,133,.12);
+
+  /* 深蓝黑底 */
+  --paper: #070B14;
+  --card: #0D1424;
+  --card-2: #131C30;
+  --line: #1E2A44;
+  --line-2: #2A3A5C;
+  --grid: #101A2E;
+  --text-1: #E6EDF7;
+  --text-2: #AEBBD2;
+  --text-3: #8E9DB8;
+
+  /* 字体 */
+  --font-display: "Noto Sans SC", "HarmonyOS Sans SC", "MiSans", "PingFang SC", "Microsoft YaHei", sans-serif;
+  --font-arcade: "Press Start 2P", "JetBrains Mono", monospace;
+  --font-mono: "JetBrains Mono", "Sora", ui-monospace, monospace;
+  --font-num: "JetBrains Mono", "Sora", ui-monospace, monospace;
+  --font-body: -apple-system, BlinkMacSystemFont, "PingFang SC", "HarmonyOS Sans SC", "MiSans", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
+
+  /* 间距 */
+  --sp-1: 4px;  --sp-2: 8px;  --sp-3: 12px; --sp-4: 16px;
+  --sp-5: 24px; --sp-6: 32px; --sp-7: 48px; --sp-8: 64px;
+  --sp-9: 80px; --sp-10: 96px;
+
+  /* 圆角（街机锐利） */
+  --r-s: 4px; --r-m: 6px; --r-pill: 999px;
+
+  /* 阴影 / 霓虹发光 */
+  --shadow-1: 0 1px 2px rgba(0,0,0,.5);
+  --shadow-2: 0 12px 40px rgba(0,0,0,.6);
+  --glow-cyan: 0 0 20px rgba(34,211,238,.5);
+  --glow-pink: 0 0 20px rgba(244,114,182,.5);
+  --glow-green: 0 0 18px rgba(74,222,128,.45);
+  --glow-yellow: 0 0 18px rgba(250,204,21,.45);
+
+  --ease: cubic-bezier(.2, .8, .2, 1);
+  --dur-fast: .15s;
+  --dur: .3s;
+  --shell: 1200px;
+}

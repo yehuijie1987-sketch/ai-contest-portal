@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>高校 AI 大赛 · 浅色交互原型</title>
+<style>
+*{box-sizing:border-box}
+:root{--blue:#174fe8;--ink:#122650;--muted:#54647e;--line:#dfe7f2;--page:#f5f8fd;--green:#087b61}
+body{margin:0;color:var(--ink);background:var(--page);font:15px/1.6 "PingFang SC","Microsoft YaHei",system-ui,sans-serif;font-variant-numeric:tabular-nums}
+button,input,select,textarea{color:inherit;font:inherit}
+button{display:inline-flex;align-items:center;justify-content:center;gap:7px;cursor:pointer;background:none;border:none;padding:0}
+button:hover,.link:hover{color:var(--blue)}
+button:disabled{opacity:.6;cursor:default}
+:focus-visible{outline:3px solid #427afa;outline-offset:3px}
+h1,h2,h3,p{margin:0}h1,h2,h3{line-height:1.35;letter-spacing:-.025em}h1{font-size:32px}h2{font-size:23px}h3{font-size:17px}
+p,small,.link,time{color:var(--muted)}small,.link,time{font-size:14px}
+.ico{flex:none;width:1.24em;height:1.24em;vertical-align:middle}
+.wrap{width:min(1200px,90%);margin:auto}
+.row,.between,.actions,.brand,.top,nav,.who,.status,.meta{display:flex;align-items:center;gap:14px}
+.between,.meta{justify-content:space-between}
+header{background:white;border-bottom:1px solid var(--line);position:relative;z-index:2}
+.top{height:76px;justify-content:space-between;white-space:nowrap}
+.brand{font-size:21px;font-weight:800;gap:9px;letter-spacing:-.04em}
+.brand svg{width:42px;height:42px}
+nav{gap:clamp(16px,2.35vw,38px);height:100%}
+nav button{position:relative;height:100%;color:#354362;font-weight:500}
+nav .on{color:var(--blue);font-weight:700}
+nav .on:after{content:"";position:absolute;bottom:0;height:3px;width:100%;border-radius:4px;background:var(--blue)}
+.who{gap:18px;font-size:14px}
+.who button:first-child{padding-right:18px;border-right:1px solid var(--line)}
+.avatar{background:linear-gradient(140deg,#d1edff,#bdceff);display:grid;place-items:center;border-radius:50%;width:34px;height:34px;color:#204ba9;font-weight:700}
+.menu{display:none}
+.hero{background:linear-gradient(107deg,#f3f8ff,#e6f1ff 57%,#dceaff 83%,#e8efff);overflow:hidden}
+.hero .wrap{position:relative;display:flex;align-items:center;min-height:352px;padding:50px 0 76px}
+.copy{position:relative;z-index:1}
+.status{font-size:14px;gap:12px;flex-wrap:wrap}
+.pill{display:inline-flex;align-items:center;gap:7px;padding:4px 10px;border-radius:6px;color:var(--blue);background:#eaf1ff;font-size:13px;font-weight:600}
+.status b{color:var(--green);background:#daf5ed;border-radius:30px;padding:5px 12px}
+.status b:before{content:"";width:7px;height:7px;background:#0a9872;border-radius:100%}
+.hero h1{font-size:clamp(41px,4.05vw,59px);font-weight:800;margin:17px 0 8px;letter-spacing:-.04em}
+.hero h1 span{font-family:"Avenir Next",Arial,sans-serif;color:var(--blue);letter-spacing:.005em}
+.copy p{font-size:17px;letter-spacing:.025em;color:#40567b}
+.actions{margin-top:26px;flex-wrap:wrap}
+.btn{padding:0 21px;min-height:44px;border:1px solid #cedaf0;border-radius:9px;background:#fff;font-weight:600;color:#203963}
+.btn:hover{border-color:#8faefc;background:#f8faff}
+.primary{background:var(--blue);border-color:var(--blue);color:white;box-shadow:0 5px 12px #1751e81e}
+.primary:hover{background:#103fc6;color:white}
+.hero .btn{height:48px;padding:0 25px;font-size:16px;gap:12px}
+.art{position:absolute;width:59%;right:-4%;height:100%;top:0;pointer-events:none;mask-image:linear-gradient(90deg,transparent,#000 14%,#000 86%,transparent)}
+.panel,.timeline,.tile{background:white;border:1px solid var(--line);border-radius:16px}
+.timeline{display:grid;grid-template-columns:repeat(5,1fr);padding:26px 12px;position:relative;margin-top:-32px;box-shadow:0 7px 23px #294e9410}
+.step{position:relative;gap:13px;text-align:left;line-height:1.45}
+.step:not(:last-child):after{content:"";position:absolute;right:-7%;width:14%;height:1px;background:#d6e1f1}
+.step.past:after{background:#95b8ff}
+.step i,.badge{display:grid;place-items:center;background:var(--page);border-radius:50%;color:var(--muted);width:44px;height:44px;font-size:19px;flex-shrink:0}
+.step.past i{color:var(--blue);background:#edf4ff}
+.step.now i{background:var(--blue);color:white;box-shadow:0 0 0 5px #eaf1ff}
+.now strong,.blue{color:var(--blue)}
+.step strong{font-size:16px}
+.step small{display:block;font:13px/1.5 Arial;margin-top:4px}
+.homebody{display:grid;grid-template-columns:2.25fr 1fr;gap:34px;margin-top:37px}
+.heading{margin-bottom:18px}
+.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+.tile{display:flex;flex-direction:column;align-items:stretch;text-align:left;overflow:hidden;gap:0;transition:transform .2s,box-shadow .2s}
+.tile:hover{transform:translateY(-3px);box-shadow:0 8px 22px #294e9414}
+.pic{position:relative;background:#e6effd;display:block;aspect-ratio:1.82;overflow:hidden}
+.pic svg{width:100%;height:100%;display:block}
+.pic .pill{position:absolute;left:12px;top:12px;line-height:1.4;color:#183361;background:#fffffff2;font-size:12px;padding:4px 9px}
+.tilebody{display:flex;flex-direction:column;gap:12px;padding:15px 16px 16px;flex:1}
+.tilebody strong{font-size:16px;line-height:1.5;text-wrap:balance}
+.meta{font-size:13px;color:var(--muted);margin-top:auto}
+.meta b{display:flex;align-items:center;gap:5px;color:var(--blue);font-size:14px}
+.panel{padding:24px}
+.news{padding:4px 20px}
+.notice{width:100%;text-align:left;justify-content:space-between;gap:12px;padding:18px 0;line-height:1.55}
+.notice+.notice,.item+.item{border-top:1px solid var(--line)}
+.notice time{font:14px Arial;white-space:nowrap}
+.notice span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+footer{margin:46px auto 0;border-top:1px solid var(--line);padding:22px 0 28px;color:var(--muted);font-size:13px}
+footer .row{flex-wrap:wrap}
+.page{padding-top:38px;min-height:65vh}
+.page h1{margin-bottom:10px}
+.page>.panel,.page>.cards,.filters{margin-top:24px}
+.filters{gap:12px;flex-wrap:wrap}
+input,select,textarea{padding:10px 14px;max-width:100%;background:white;border:1px solid #cbd8ec;border-radius:8px;min-width:0}
+input[type=search]{flex:1;min-width:180px;max-width:480px}
+label{display:grid;gap:6px;margin-top:16px}
+.item{padding:17px 0;display:flex;align-items:center;gap:18px}
+.item:first-child{padding-top:0}.item:last-child{padding-bottom:0}
+.grow{flex:1;text-align:left;min-width:0}
+button.grow{display:block}
+.grow small,.grow strong{display:block}
+.grow strong{font-size:16px}
+.item .blue{font-weight:600}
+dialog{position:fixed;width:min(520px,93vw);max-height:88dvh;color:var(--ink);border:none;border-radius:18px;padding:26px;box-shadow:0 22px 120px #0c285534}
+dialog::backdrop{background:#11295357;backdrop-filter:blur(4px)}
+dialog p{margin:12px 0}dialog .pic{border-radius:12px}
+dialog .heading button{width:36px;height:36px;border-radius:50%;background:var(--page);flex:none}
+dialog .notice{font-size:16px}
+.empty{padding:44px 20px;text-align:center;grid-column:1/-1}
+.empty p{margin:8px 0 16px}
+.ops{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:24px}
+.ops button{flex-direction:column;align-items:start;font-size:14px;color:var(--muted)}
+.ops button:hover{border-color:#97bcff}
+.ops strong{font:700 29px/1.3 Arial,sans-serif;color:var(--blue)}
+@media(max-width:600px){.ops{gap:6px}.ops button{padding:12px 6px;font-size:12px;align-items:center}.ops strong{font-size:19px}}
+@media(max-width:1100px){
+ .who{gap:10px}.who button:first-child{padding-right:10px}
+ .step{gap:9px}.step:not(:last-child):after{width:9%;right:-4.5%}
+ .homebody{grid-template-columns:1fr}.news{padding:4px 22px}.wrap{width:92%}
+ .hero .wrap{min-height:315px}.art{right:-8%}
+}
+@media(max-width:970px){
+ nav{display:none}.menu{display:inline-flex}.top{height:66px}
+ .step{flex-direction:column;text-align:center}.step:not(:last-child):after{width:51%;right:-25.5%;top:22px}
+ .hero h1{font-size:38px}.copy p{font-size:15px}.hero .btn{font-size:15px;height:44px}
+ .cards{gap:12px}.tilebody{padding:12px}
+}
+@media(max-width:730px){
+ .brand{font-size:17px;gap:4px}.brand svg{width:32px}.top{height:60px;gap:6px}.who{gap:8px;font-size:13px}
+ .who .person,.who .person+.ico,.who .school .ico:first-child{display:none}
+ .avatar{width:30px;height:30px}.menu{font-size:17px;min-height:42px}.who button:first-child{padding-right:6px;gap:2px}
+ .hero .wrap{padding:27px 0 165px;align-items:start}.hero h1{font-size:clamp(27px,7.9vw,39px);margin:13px 0 6px}
+ .copy p{font-size:14px;letter-spacing:0}.hero .btn{padding:0 16px;font-size:14px}
+ .status{gap:7px}.status time,.status b{font-size:12px}.actions{gap:10px;margin-top:18px}
+ .art{width:100%;height:178px;right:-8%;top:auto;bottom:-4px}
+ .timeline{padding:17px 2px;margin-top:-18px;border-radius:12px}
+ .step strong{font-size:13px}.step i{width:31px;height:31px;font-size:14px}
+ .step:not(:last-child):after{width:32%;right:-16%;top:16px}.step small{font-size:11px}.step{gap:8px}
+ .homebody{margin-top:27px;gap:25px}.heading{margin-bottom:13px}h2{font-size:20px}h1{font-size:25px}
+ .cards{grid-template-columns:repeat(2,minmax(0,1fr))}.homebody .tile:last-child{display:none}
+ .meta,.meta b{font-size:12px;gap:4px}.tilebody strong{font-size:15px}.pic .pill{top:7px;left:7px;font-size:11px;padding:2px 6px}
+ .panel{padding:16px}.news{padding:0 16px}.item{gap:10px;flex-wrap:wrap}.item .btn{padding:0 12px;font-size:14px}
+ .item .grow{min-width:38%}.item .blue{font-size:13px}.grow strong{font-size:15px}.badge{width:30px;height:30px;font-size:15px}
+ .filters{gap:7px}.filters input{max-width:none;flex-basis:100%}
+ .page{padding-top:24px}dialog{padding:20px}footer .between{align-items:start;flex-direction:column;gap:6px}
+}
+@media(max-width:420px){.step small{font-size:10px}.step strong{font-size:12px}.who{gap:6px}.tilebody{padding:10px}.cards{gap:9px}.item .badge{display:none}}
+@media(max-width:360px){.avatar{display:none}.who button:first-child{padding:0;border:0}.brand{font-size:15px}.step small{display:none}.cards{grid-template-columns:1fr}.who button[aria-label="个人中心"]{display:none}}
+@media(prefers-reduced-motion:reduce){.tile{transition:none}.tile:hover{transform:none}}
+</style>
+<header><div class="wrap top">
+<button class="brand" data-go="首页"><svg viewBox="0 0 48 48" fill="none" aria-hidden="true"><path d="M2 21 45 4 31 44 21 29Z" fill="#1852ee"/><path d="m2 21 43-17-25 22Z" fill="#4ca5ff"/><path d="m20 26 25-22-21 25-8 11Z" fill="#b2e6ff"/><path d="m16 40 8-11 5 4Z" fill="#0c359c"/></svg>高校 AI 大赛</button>
+<nav></nav><div class="who"></div>
+</div></header>
+<main></main>
+<footer><div class="wrap between"><span>浅色交互原型 · 示例数据，操作仅在本页有效</span><div class="row"><button data-go="我的作品">我的作品</button><button data-go="专家评审">专家评审</button><button data-go="管理工作台">管理工作台</button><button data-action="settings">切换演示</button></div></div></footer>
+<dialog aria-labelledby="dialogTitle"></dialog>
+<template id="flight">
+<svg class="art" preserveAspectRatio="xMidYMax meet" viewBox="0 0 680 365" fill="none" aria-hidden="true">
+<defs>
+<linearGradient id="wing" x1="180" y1="200" x2="493" y2="35" gradientUnits="userSpaceOnUse"><stop stop-color="#2450e4"/><stop offset=".52" stop-color="#548afa"/><stop offset="1" stop-color="#93dcff"/></linearGradient>
+<linearGradient id="wing2" x1="298" y1="160" x2="486" y2="258" gradientUnits="userSpaceOnUse"><stop stop-color="#153ad2"/><stop offset=".43" stop-color="#1859f8"/><stop offset="1" stop-color="#62b8ff"/></linearGradient>
+<linearGradient id="edge" x2="1" y2="1"><stop stop-color="white"/><stop offset=".7" stop-color="#c1eeff"/><stop offset="1" stop-color="#619cff"/></linearGradient>
+<linearGradient id="air" x2="0" y2="1"><stop stop-color="#fff" stop-opacity=".12"/><stop offset="1" stop-color="#fff" stop-opacity=".85"/></linearGradient>
+<pattern id="window" width="13" height="18" patternUnits="userSpaceOnUse"><path d="M3 3h5v10H3Z" fill="#85aaf0"/></pattern>
+<pattern id="dots" width="16" height="16" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1" fill="#a6c9ff"/></pattern>
+<filter id="drop" x="-40%" y="-40%" width="180%" height="200%"><feDropShadow dx="1" dy="18" stdDeviation="14" flood-color="#2660d8" flood-opacity=".19"/></filter>
+<g id="spark"><path d="M0 -12Q1 -1 12 0Q1 1 0 12Q-1 1 -12 0Q-1 -1 0 -12" fill="currentColor"/></g>
+<g id="trees" fill="#a8caff"><path d="M0 0q-16 -4 -7 -21q6 -12 15 -4q16 23 -8 25M18 3q-13 -9 -4 -17q8 -7 14 1q7 17 -10 16"/><path d="M1 -13V10M20 -6V12" stroke="#94b4ec" stroke-width="2"/></g>
+</defs>
+<circle cx="390" cy="263" r="228" fill="url(#air)"/>
+<path d="M38 303Q204 105 430 235T720 183V365H38Z" fill="url(#air)"/>
+<path d="M0 340Q200 218 365 306T710 202V365H0Z" fill="url(#air)"/>
+<path fill="url(#dots)" d="M88 40h143v80H88zm448 35h112v84H536z"/>
+<g opacity=".53" stroke="#a7caff" stroke-width="1.5" stroke-linejoin="round">
+<path d="M53 327v-52h32v-14h32v50h30v-64h40v34h35v39h229v-51h52v-48h33v57h37v-22h52v-19h18v-7h28v97" fill="#d5e8ff"/>
+<path d="M470 323v-61h72v-53h10v-24l20-26 20 26v24h8v53h67v61" fill="#c3dcff"/>
+<path d="M572 160v-19l19 6-19 5M548 185h48m-52 24h55m-61 5h66m-69 35h69m-130 19h65m63 0h59M540 322v-66l32-17 32 17v66" fill="#f8fcff"/>
+<circle cx="572" cy="197" r="8" fill="#f8fcff"/><path d="M572 191v6h5m-27 25v15m9-15v15m9-15v13m9-13v13m9-13v15m9-15v15"/>
+<path d="M548 319v-58h49v58m-51-52h52m-41 51v-47m10 47v-47m10 47v-47m10 47v-47"/>
+<path d="M474 270h62v49h-62zm134 0h55v49h-55zM86 272h27v37H86zm65-16h31v54h-31z" fill="url(#window)" stroke="none"/>
+<use href="#trees" x="467" y="312"/><use href="#trees" x="624" y="314"/><use href="#trees" x="115" y="314"/><use href="#trees" x="193" y="319"/>
+</g>
+<path d="M-12 311C121 315 186 201 119 195S66 306 191 271S285 189 359 161" stroke="#609bff" stroke-width="2" stroke-linecap="round" stroke-dasharray="6 8"/>
+<g filter="url(#drop)">
+<path d="M157 123 513 38 303 165Z" fill="url(#wing)"/>
+<path d="M157 123 513 38 286 147Z" fill="url(#air)" opacity=".42"/>
+<path d="M302 165 513 38 282 251Z" fill="url(#edge)"/>
+<path d="M282 251 330 181 513 38 383 204Z" fill="#1539ae"/>
+<path d="M327 181 513 38 433 266Z" fill="url(#wing2)"/>
+<path d="M327 181 513 38 433 266Z" stroke="#97caff" stroke-width="1.3"/>
+<path d="M327 181 513 38 368 214Z" fill="#092eab" opacity=".18"/>
+<path d="M157 123 513 38 302 165 282 251" stroke="#fff" stroke-width="1.6"/>
+<path d="M281 250 326 181 513 38" stroke="#d6f4ff" stroke-width="2.4"/>
+</g>
+<g color="#629fff"><use href="#spark" x="242" y="58"/><use href="#spark" x="515" y="178"/><use href="#spark" x="211" y="217"/></g>
+<g color="#fff"><use href="#spark" x="568" y="100"/><use href="#spark" x="361" y="256"/><use href="#spark" x="133" y="153"/></g>
+<circle cx="96" cy="111" r="6" fill="#90caff"/><circle cx="597" cy="66" r="4" fill="#68a2ff"/>
+</svg></template>
+<script>
+const $=q=>document.querySelector(q)
+const paths={
+ 首页:'M3 10 12 3l9 7v11h-6v-7H9v7H3Z',
+ 作品广场:'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',
+ 报名确认:'M5 4h14v17H5zM9 4V2h6v2M8 13l3 3 5-6',
+ 作品投稿:'M3 15v6h18v-6M12 16V3m-6 6 6-6 6 6',
+ 大众投票:'M8 12 2 6l6-5 6 6-6 5zm-4-1-2 4v6h20v-6l-3-5h-4M2 15h20',
+ 专家评审:'M9 4H4v17h16V11M8 16l1-4 10-10 3 3-10 10z',
+ 成绩公示:'M6 3h12v6a6 6 0 0 1-12 0ZM6 5H2q0 6 5 6m11-6h4q0 6-5 6m-5 4v5m-5 1h10',
+ 赛程进度:'M3 5h18v16H3zM7 3v4m10-4v4M3 10h18',
+ 大赛播客:'M3 17v-5a9 9 0 1 1 18 0v5M3 13h4v7H3zm14 0h4v7h-4z',
+ 学校:'M2 9 12 3l10 6H2ZM3 21h18M6 12v6m6-6v6m6-6v6',
+ next:'m9 6 6 6-6 6',down:'m6 9 6 6 6-6',go:'M4 12h16m-6-6 6 6-6 6',ok:'m5 12 5 5 9-10',x:'m6 6 12 12M6 18 18 6',menu:'M3 5h18M3 12h18M3 19h18',
+ heart:'M12 21 3 12C-2 5 7 0 12 6c5-6 14-1 9 6Z'}
+const icon=k=>`<svg class="ico" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${paths[k]}"/></svg>`
+const nav=['首页','作品广场','大众投票','赛程进度','大赛播客','成绩公示']
+const stages=[
+ ['报名确认','11.01','11.20','核对学号、姓名和学院后确认参赛。','去确认参赛','我的作品'],
+ ['作品投稿','11.15','12.01','填写作品信息，上传演示视频，确认后提交。','提交作品','我的作品'],
+ ['大众投票','12.02','12.20','为喜欢的作品投票。每件限投 1 票，每天最多 5 票。','参与投票','大众投票'],
+ ['专家评审','12.21','12.31','专家正在分组评审，公示前可继续浏览参赛作品。','浏览作品','作品广场'],
+ ['成绩公示','01.01','01.15','本届获奖名单已发布，可按赛道查看获奖作品。','查看成绩','成绩公示'],
+ ['赛事已结束','','','本届赛事已结束，仍可浏览作品和获奖名单。','回顾作品','作品广场']]
+const works=[
+ ['校园智能问答助手','张明','A',128,'基于大模型的校园助手，支持课程答疑、校园导航和办事指引。'],
+ ['农田病虫害图像识别系统','李华','B',96,'用手机拍摄叶片，识别常见病虫害并标记需要关注的区域。'],
+ ['AI 个性化学习规划平台','王芳','A',87,'结合学习记录生成每周学习路径，推荐适合当前进度的练习。'],
+ ['智能温室环境监控与预警','赵强','B',73,'融合多种传感器数据，跟踪温室内温湿度并提示异常变化。'],
+ ['校园二手书智能推荐','刘洋','A',65,'根据课程清单和阅读兴趣，匹配校内二手教材。'],
+ ['作物生长态势遥感分析','陈静','B',58,'分析多时相卫星影像，呈现田块长势变化。'],
+ ['AI 心理健康陪伴机器人','杨帆','A',52,'用语音交互记录日常心情，提供校园服务指引。'],
+ ['智能灌溉决策支持系统','周涛','B',47,'结合土壤墒情与天气预报，规划田间用水。']]
+const notices=[
+ ['12.02','大众投票通道正式开启','投票时间为 12 月 2 日至 12 月 20 日。已确认参赛的同学每天最多投 5 票，累计最多 10 票，每件作品限投 1 票。'],
+ ['11.20','关于大众投票规则的说明','投票期间可撤回已投的票。人气榜展示投票数，专家评分以评审结果为准。'],
+ ['11.15','作品投稿指南及材料要求','A 赛道为课程作品，B 赛道为自由创作。请在 12 月 1 日前提交演示视频或链接。'],
+ ['11.01','关于举办高校 AI 创新大赛的通知','本届大赛设课程作品和自由创作两个赛道，请先确认参赛信息，再提交作品。']]
+const art=[
+ `<path d="M0 168v-37l38-15v44h19V96h37v62h35v-49h63v39h48V82h35v68h18v-39h41v46h32v-27h34v90H0Z" fill="#467ee9" opacity=".47"/>
+ <g transform="translate(169 113) rotate(-10)" stroke="#e0f6ff" stroke-width="2">
+ <path d="M-85-26q0-27 27-27H38q27 0 27 27v39q0 27-27 27h-61l-36 26 4-26q-30 0-30-27Z" fill="#2961de"/>
+ <path d="M-85-36q0-27 27-27H38q27 0 27 27V3q0 27-27 27h-61l-36 26 4-26q-30 0-30-27Z" fill="#edf9ff"/>
+ <g fill="#4573ec"><circle cx="-47" cy="-17" r="10"/><circle cx="-11" cy="-17" r="10"/><circle cx="25" cy="-17" r="10"/></g></g>
+ <g transform="translate(262 119) rotate(11)"><path d="M-49 -8q0-20 20-20h67q20 0 20 20v30q0 20-20 20l5 20-28-20h-44q-20 0-20-20Z" fill="#1144c5" stroke="#a8e4ff" stroke-width="3"/><path d="M5-19Q5 8 32 8Q5 8 5 35Q5 8-22 8Q5 8 5-19" fill="white"/></g>`,
+ `<path d="M0 220V94Q94 86 197 143T400 88V220" fill="#48ab7c"/><path d="M0 220Q90 145 400 100V220" fill="#188970"/>
+ <path d="M-10 182Q201 142 390 230M-30 204Q135 164 340 232M78 220Q140 195 283 232" fill="none" stroke="#85d484" stroke-width="12"/>
+ <g transform="translate(190 126) rotate(-18)"><path d="M-50 42Q-75-66 106-68Q74 53-50 42" fill="#065c4d"/><path d="M-50 42Q-75-66 106-68Q24-42-50 42" fill="#81d95b"/>
+ <path d="M-76 73Q-3-24 104-68M-28 18l-3-41m25 19 3-39m26 19 8-29M-27 17l49 6M-1-5l48 4M25-24l41-1" stroke="#dbff99" stroke-width="3" fill="none"/></g>
+ <path d="M102 88V47h40m115 0h40v41m0 50v40h-40m-115 0h-40v-40" fill="none" stroke="white" stroke-width="4"/>`,
+ `<circle cx="260" cy="77" r="43" fill="#ffc173"/><ellipse cx="260" cy="77" rx="68" ry="14" transform="rotate(-24 260 77)" fill="none" stroke="#fff8db" stroke-width="4"/>
+ <path d="m52 119 125 34 137-37 15 48-152 36L40 160Z" fill="#4d3ec1"/><path d="m53 92 123 43 126-35 19 55-144 36-127-37Z" fill="#cbcaff"/>
+ <path d="M176 181Q142 134 61 139L74 67Q151 74 176 126Z" fill="#fff"/><path d="M176 181Q206 136 300 137L281 78Q199 82 176 126Z" fill="#eeeaff"/>
+ <path d="M176 179Q221 130 300 137M176 179Q110 120 61 139" fill="none" stroke="white" stroke-width="3"/>
+ <path d="M163 30Q163 61 194 61Q163 61 163 92Q163 61 132 61Q163 61 163 30" fill="#fff6ad"/>`]
+function cover(i){
+ const [a,b]=[['#91e5ff','#4273f0'],['#d5f8ab','#2daba0'],['#edccff','#8062eb'],['#fff1b3','#e99f72'],['#b2dcff','#6d9dee'],['#a7f4db','#009f88'],['#fee0ed','#cb6da7'],['#c4f1ff','#50b0f0']][i]
+ const id='c'+i
+ return `<span class="pic"><svg viewBox="0 0 400 220" aria-hidden="true"><defs><linearGradient id="${id}" x2="0.85" y2="1"><stop stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient></defs>
+ <path fill="url(#${id})" d="M0 0H400V220H0Z"/><g fill="#fff" opacity=".23"><circle cx="334" cy="25" r="82"/><circle cx="8" cy="200" r="86"/></g>
+ <path d="M-5 94Q229 253 402 33M-7 111Q191 236 407 52" stroke="white" opacity=".48" fill="none"/>${art[[0,1,2,1,2,1,0,1][i]]}
+ <path d="M340 48v24m-12-12h24M56 74v18m-9-9h18" stroke="white" stroke-width="3"/></svg><span class="pill">${works[i][2]} 赛道</span></span>`
+}
+let school=0, phase=2, page='首页', track='', sort='人气优先', keyword=''
+const schools=['河北农业大学','示范大学']
+const groups=[[0,1,2,3,4],[5,6,7]]
+const votes=[new Set(),new Set()]
+const active=()=>stages[phase]
+const score=i=>works[i][3]+Number(votes[school].has(i))
+const ranked=()=>groups[school].slice().sort((a,b)=>score(b)-score(a))
+const news=()=>notices.map((_,i)=>i).filter(i=>i>=[3,2,0,0,0,0][phase])
+const go=(n,label=n,cls='')=>`<button data-go="${n}" class="${cls}">${label}</button>`
+const more=n=>go(n,'查看全部 '+icon('next'),'link')
+const box=$('dialog')
+function popup(title,body){
+ box.innerHTML=`<div class="between heading"><h2 id="dialogTitle">${title}</h2><button data-action="close" aria-label="关闭">${icon('x')}</button></div>${body}`
+ if(!box.open)box.showModal()
+}
+const opt=(arr,i)=>arr.map((x,j)=>`<option value="${j}" ${i===j?'selected':''}>${x}</option>`).join('')
+function settings(){
+ popup('切换演示场景',`<p>选择示例学校和阶段，查看首页与可用操作的变化。</p>
+ <label>学校<select id="school">${opt(schools,school)}</select></label>
+ <label>赛事阶段<select id="phase">${opt(stages.map(s=>s[0]),phase)}</select></label>
+ <div class="actions"><button class="btn primary" data-action="apply">查看首页</button></div>`)
+}
+function tile(i){
+ const [name,author]=works[i]
+ return `<button class="tile" data-work="${i}">${cover(i)}<span class="tilebody"><strong>${name}</strong><span class="meta">${author}<b>${icon('heart')}${score(i)} 票</b></span></span></button>`
+}
+const bulletin=()=>`<div class="panel news">${news().map(i=>`<button class="notice" data-news="${i}"><span>${notices[i][1]}</span><time>${notices[i][0]}</time></button>`).join('')}</div>`
+function home(){
+ const [name,start,end,desc,label,target]=active()
+ return `<section class="hero"><div class="wrap"><div class="copy">
+ <div class="status"><b class="pill">${name}${phase<5?'进行中':''}</b><time>${end?Number(end.slice(0,2))+' 月 '+Number(end.slice(3))+' 日 23:59 截止':'本届成绩已公示'}</time></div>
+ <h1>2026 高校 <span>AI</span> 创新大赛</h1><p>${desc}</p>
+ <div class="actions">${go(target,label+icon('go'),'btn primary')}${go(target==='作品广场'?'赛程进度':'作品广场',target==='作品广场'?icon('赛程进度')+'完整赛程':icon('作品广场')+'作品广场','btn')}</div>
+ </div>${$('#flight').innerHTML}</div></section>
+ <div class="wrap"><div class="timeline">${stages.slice(0,5).map(([s,a,b],i)=>go('赛程进度',`<i>${icon(i<phase?'ok':s)}</i><span><strong>${s}</strong><small>${a} – ${b}</small></span>`,'step '+(i===phase?'now':i<phase?'past':''))).join('')}</div>
+ <div class="homebody"><section><div class="between heading"><h2>${phase<2?'作品广场':'人气作品'}</h2>${phase<2?'':more('作品广场')}</div>
+ ${phase<2?empty('作品尚未公开','进入投票阶段后，已上架作品将在这里展示。'): `<div class="cards">${ranked().slice(0,3).map(tile).join('')}</div>`}</section>
+ <section><div class="between heading"><h2>大赛公告</h2>${more('大赛公告')}</div>${bulletin()}</section></div></div>`
+}
+const empty=(title,hint,action='')=>`<div class="panel empty"><h3>${title}</h3><p>${hint}</p>${action}</div>`
+const row=(mark,title,desc,right='',i=null)=>`<div class="item"><span class="badge">${mark}</span>${i===null?`<div class="grow"><strong>${title}</strong><small>${desc}</small></div>`:`<button class="grow" data-work="${i}"><strong>${title}</strong><small>${desc}</small></button>`}${right}</div>`
+const voteBtn=i=>phase===2?`<button class="btn ${votes[school].has(i)?'':'primary'}" data-vote="${i}">${votes[school].has(i)?'撤回':'投票'}</button>`:''
+function gallery(){
+ const filtered=ranked().filter(i=>(!track||works[i][2]===track)&&(works[i][0]+works[i][1]).includes(keyword.trim()))
+ if(sort==='最新发布')filtered.sort((a,b)=>b-a)
+ return filtered.map(tile).join('')||empty('没有匹配的作品','可更换关键词或查看全部赛道。',go('作品广场','清除筛选','btn'))
+}
+function content(){
+ const ids=groups[school]
+ switch(page){
+ case '作品广场':return phase<2?empty('作品尚未公开','请在投票阶段查看参赛作品。'): `<div class="row filters"><input type="search" placeholder="搜索作品或作者" aria-label="搜索作品或作者"><select id="track" aria-label="赛道"><option value="">全部赛道</option><option value="A">A · 课程作品</option><option value="B">B · 自由创作</option></select><select id="sort" aria-label="排序"><option>人气优先</option><option>最新发布</option></select></div><div class="cards" id="gallery">${gallery()}</div>`
+ case '大众投票':return phase<2?empty('投票尚未开始','12 月 2 日开放投票。'): `<p>${phase===2?'今日剩余 '+(5-votes[school].size)+' 票 · 累计剩余 '+(10-votes[school].size)+' 票 · 每件作品限投 1 票，可撤回。':'投票已结束，以下为最终人气榜。'}</p><div class="panel">${ranked().map((i,j)=>row(j+1,works[i][0],works[i][1]+' · '+works[i][2]+' 赛道',`<span class="blue">${score(i)} 票</span>`+voteBtn(i),i)).join('')}</div>`
+ case '大赛公告':return bulletin()
+ case '赛程进度':return `<p>时间均为北京时间，成绩公示在次年 1 月。</p><div class="panel">${stages.slice(0,5).map(([s,a,b,d,l,t],i)=>row(icon(s),s+'　'+a+' – '+b,d,i===phase?go(t,l,'btn primary'):i<phase?'已结束':'未开始')).join('')}</div>`
+ case '成绩公示':return phase<4?empty('成绩尚未公示','预计 2027 年 1 月 1 日开始公示。',go('赛程进度','查看完整赛程','btn')):`<p>2027 年 1 月 1 日至 1 月 15 日 · 示例获奖名单</p><div class="panel">${ids.slice(0,2).map((i,j)=>row(icon('成绩公示'),works[i][0],works[i][1],['一等奖','二等奖'][j],i)).join('')}</div>`
+ case '大赛播客':return `<div class="panel">${['大赛启动 · 校长寄语','AI 创作方法论 · 提示词工程','优秀作品分享 · 智能问答助手'].map((t,i)=>row(icon('大赛播客'),t,['03:00','07:00','06:00'][i],'暂无音频')).join('')}</div>`
+ case '我的作品':return student()
+ case '专家评审':return expert()
+ case '管理工作台':return admin()
+ }
+}
+const entries=['A','A']
+const drafts=['',''],submitted=[false,false],confirmed=[false,false]
+const safe=s=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
+function student(){
+ if(phase===0)return empty(confirmed[school]?'已确认参赛':'确认参赛信息',schools[school]+' · '+works[groups[school][0]][1],confirmed[school]?go('赛程进度','查看投稿时间','btn'):'<button class="btn primary" data-action="confirm">模拟确认参赛</button>')
+ if(phase===1&&!submitted[school])return `<p>投稿演示 · 假设已确认参赛，使用示例材料。</p>
+ <form class="panel"><h2>作品信息</h2><label>作品名称<input id="title" maxlength="128" required value="${safe(drafts[school])}" placeholder="填写作品名称"></label>
+ <label>赛道<select id="entry"><option value="A">A · 课程作品</option><option value="B" ${entries[school]==='B'?'selected':''}>B · 自由创作</option></select></label>
+ <p style="margin-top:16px">演示视频.mp4　<span class="pill">已上传 · 示例</span></p>
+ <div class="actions"><button class="btn" type="button" data-action="save">保存草稿</button><button class="btn primary">模拟提交</button></div></form>`
+ const i=groups[school][0]
+ return `<div class="panel">${row(icon('作品投稿'),phase===1?safe(drafts[school]):works[i][0],phase===1?'已提交 · 等待上架':'已上架 · '+score(i)+' 票',phase===1?'':`<button class="btn" data-work="${i}">查看作品</button>`)}</div>`
+}
+let selected=0
+const reviews={},edits={}
+function expert(){
+ const ids=groups[school],i=ids[selected],n=ids.filter(j=>reviews[j]).length,scoreForm=edits[i]||reviews[i]
+ return `<p>独立盲评演示 · 已评 ${n} / ${ids.length}　切换作品时保留本页草稿</p>
+ <div class="panel"><div class="row filters" style="margin:0 0 22px"><select id="review" aria-label="选择作品">${opt(ids.map(j=>(reviews[j]?'已评 · ':'待评 · ')+works[j][0]),selected)}</select><span class="pill">${works[i][2]} 赛道</span></div>
+ <p>${works[i][4]}</p><form><label>创新性（示例维度，满分 20 分）<input required type="number" min="0" max="20" step="0.1" id="points" placeholder="0 – 20" value="${scoreForm?.value||''}"></label>
+ <label>评语<textarea maxlength="500" id="comment" rows="3">${safe(scoreForm?.note||'')}</textarea></label>
+ <div class="actions"><button class="btn primary">模拟保存评分</button></div></form></div>`
+}
+function admin(){
+ return `<p>${schools[school]}　/　2026 高校 AI 创新大赛　/　${active()[0]}</p>
+ <div class="ops">
+ ${[[phase<2?'未开放':groups[school].length,'已上架作品','作品广场'],[phase<2?'未开放':ranked().reduce((n,i)=>n+score(i),0),'有效票数','大众投票'],[groups[school].filter(i=>reviews[i]).length+' / '+groups[school].length,'示例专家已评','专家评审']].map(([v,k,t])=>go(t,'<span>'+k+'</span><strong>'+v+'</strong>','panel')).join('')}</div>
+ <div class="panel"><h2>赛事工作台</h2>
+ ${row(icon('赛程进度'),'赛程安排','核对当前阶段和各阶段截止时间',go('赛程进度','查看赛程','btn'))}
+ ${row(icon('作品广场'),'公开作品',phase<2?'暂未公开':groups[school].length+' 件已上架',go('作品广场','查看广场','btn'))}
+ ${row(icon('大众投票'),'人气榜',phase===2?'投票进行中':phase<2?'尚未开放':'已结束',go('大众投票','查看榜单','btn'))}
+ ${row(icon('专家评审'),'专家评审','预览匿名作品和评分表',go('专家评审','预览盲评','btn'))}</div>`
+}
+function render(){
+ $('nav').innerHTML=nav.map(n=>go(n,n,page===n?'on':'')).join('')
+ const user=works[groups[school][0]][1]
+ $('.who').innerHTML=`<button class="school" data-action="settings">${icon('学校')}${schools[school]}${icon('down')}</button><button aria-label="个人中心" data-action="user"><span class="avatar">${user[0]}</span><span class="person">${user}</span>${icon('down')}</button><button class="menu" aria-label="打开导航" data-action="menu">${icon('menu')}</button>`
+ $('main').innerHTML=page==='首页'?home():`<section class="wrap page"><h1>${page}</h1>${content()}</section>`
+ document.title=page+' · '+schools[school]+' · 高校 AI 大赛原型'
+}
+function navigate(n){
+ box.close();page=n;keyword=track='';sort='人气优先';selected=0;render();window.scrollTo(0,0)
+}
+function detail(i){
+ const [name,author,t,,info]=works[i]
+ popup(name,`<p>${author} · ${t==='A'?'课程作品':'自由创作'} · ${schools[school]}</p><p>${info}</p>
+ <div class="between"><b class="blue">${score(i)} 票</b>${voteBtn(i)}</div>`)
+}
+function refreshGallery(){
+ track=$('#track').value;sort=$('#sort').value;keyword=$('input[type=search]').value
+ $('#gallery').innerHTML=gallery()
+}
+document.addEventListener('input',e=>{if(e.target.matches('#points,#comment'))edits[groups[school][selected]]={value:$('#points').value,note:$('#comment').value}
+ if(e.target.closest('.filters')&&$('#gallery'))refreshGallery()})
+document.addEventListener('change',e=>{if(e.target.id==='review'){selected=+e.target.value;render()}})
+document.addEventListener('submit',e=>{
+ e.preventDefault()
+ if(page==='我的作品'){drafts[school]=$('#title').value.trim();if(!drafts[school])return popup('请填写作品名称','<p>作品名称不能为空。</p>');submitted[school]=true;render()}
+ if(page==='专家评审'){reviews[groups[school][selected]]={value:$('#points').value,note:$('#comment').value};render();popup('示例评分已保存','<p>仅保留在当前页面，未写入真实评审系统。</p>')}
+})
+document.addEventListener('click',e=>{
+ const btn=e.target.closest('button')
+ if(!btn)return
+ const {go:n,action,news,work,vote}=btn.dataset
+ if(n)return navigate(n)
+ if(work!==undefined)return detail(+work)
+ if(news!==undefined){const [date,title,body]=notices[news];return popup(title,`<time>${date} · ${schools[school]}</time><p>${body}</p>`)}
+ if(vote!==undefined&&phase===2){
+  const i=+vote,v=votes[school]
+  if(v.has(i))v.delete(i);else if(v.size<5)v.add(i)
+  if($('#gallery'))refreshGallery();else render()
+  if(box.open)detail(i)
+  return
+ }
+ if(action==='close')box.close()
+ if(action==='settings')settings()
+ if(action==='apply'){school=+$('#school').value;phase=+$('#phase').value;navigate('首页')}
+ if(action==='menu'||action==='user')popup(action==='menu'?'导航':'演示视角',[...action==='menu'?nav:[],'我的作品','专家评审','管理工作台'].map(n=>go(n,n+icon('next'),'notice')).join('')+'<button class="notice" data-action="settings">切换学校和阶段 '+icon('next')+'</button>')
+ if(action==='confirm'){confirmed[school]=true;render()}
+ if(action==='save'){drafts[school]=$('#title').value;entries[school]=$('#entry').value;popup('作品名称与赛道已暂存','<p>演示草稿仅保留在当前页面。</p>')}
+})
+render()
+</script></html>

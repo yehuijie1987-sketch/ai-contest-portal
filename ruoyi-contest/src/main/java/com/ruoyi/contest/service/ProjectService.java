@@ -1,0 +1,237 @@
+package com.ruoyi.contest.service;
+
+import java.security.SecureRandom;
+import java.util.Date;
+import java.util.List;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import com.ruoyi.common.exception.ServiceException;
+import com.ruoyi.common.utils.SecurityUtils;
+import com.ruoyi.contest.domain.ContestConfirm;
+import com.ruoyi.contest.domain.Project;
+import com.ruoyi.contest.domain.ProjectLog;
+import com.ruoyi.contest.domain.ProjectMaterial;
+import com.ruoyi.contest.mapper.FavoriteMapper;
+import com.ruoyi.contest.mapper.ProjectLogMapper;
+import com.ruoyi.contest.mapper.ProjectMapper;
+import com.ruoyi.contest.mapper.ProjectMaterialMapper;
+import com.ruoyi.contest.review.mapper.ReviewScoreMapper;
+import com.ruoyi.contest.review.mapper.ScoreRevisionMapper;
+
+/** 作品全生命周期：草稿→投稿→评审→公示 */
+@Service
+public class ProjectService {
+
+    private static final String CODE_CHARS = "abcdefghjkmnpqrstuvwxyz23456789";
+    private static final SecureRandom RANDOM = new SecureRandom();
+
+    @Autowired
+    private ProjectMapper projectMapper;
+    @Autowired
+    private ProjectMaterialMapper materialMapper;
+    @Autowired
+    private ProjectLogMapper logMapper;
+    @Autowired
+    private FavoriteMapper favoriteMapper;
+    @Autowired
+    private ContestService contestService;
+    @Autowired
+    private FormConfigService formConfigService;
+    @Autowired
+    private ReviewSyncService reviewSyncService;
+    @Autowired
+    private VoteService voteService;
+    @Autowired
+    private ReviewScoreMapper reviewScoreMapper;
+    @Autowired
+    private ScoreRevisionMapper scoreRevisionMapper;
+
+    public List<Project> list(Project query) { return projectMapper.selectList(query); }
+
+    public List<Project> plaza(Project query) {
+        query.plazaFlag = true;
+        return projectMapper.selectList(query);
+    }
+
+    public Project detail(Long id, Long viewerId) {
+        Project p = projectMapper.selectById(id);
+        if (p == null) throw new ServiceException("作品不存在");
+        projectMapper.incrView(id);
+        if (viewerId != null) p.favorited = favoriteMapper.exists(viewerId, id) > 0;
+        return p;
+    }
+
+    public Project byShareCode(String code, Long viewerId) {
+        Project p = projectMapper.selectByShareCode(code);
+        if (p == null) throw new ServiceException("分享码无效");
+        projectMapper.incrView(p.projectId);
+        if (viewerId != null) p.favorited = favoriteMapper.exists(viewerId, p.projectId) > 0;
+        return p;
+    }
+
+    public boolean checkName(String name, Long excludeId) {
+        return projectMapper.checkName(name, excludeId == null ? 0L : excludeId) == 0;
+    }
+
+    @Transactional
+    public Project create(Project p) {
+        Long userId = SecurityUtils.getUserId();
+        ContestConfirm confirm = contestService.requireConfirmed(userId);
+        if (p.projectName == null || p.projectName.isBlank()) throw new ServiceException("请填写作品名称");
+        if (!checkName(p.projectName, null)) throw new ServiceException("作品名称已存在");
+        if (!"A".equals(p.track) && !"B".equals(p.track)) throw new ServiceException("请选择赛道");
+        checkSafeUrl(p.demoUrl, "演示地址");
+        checkSafeUrl(p.coverUrl, "封面链接");
+        checkSafeUrl(p.materialUrl, "作品链接");
+        p.userId = userId;
+        p.leaderName = confirm.realName;
+        p.leaderNo = confirm.studentNo;
+        p.shareCode = genShareCode();
+        p.status = "draft";
+        p.createBy = SecurityUtils.getUsername();
+        projectMapper.insert(p);
+        writeLog(p.projectId, "create", "创建作品草稿");
+        return p;
+    }
+
+    @Transactional
+    public void update(Project p) {
+        Project exist = requireOwned(p.projectId);
+        if (!"draft".equals(exist.status) && !"rejected".equals(exist.status) && !isAdmin()) {
+            throw new ServiceException("作品已提交，如需修改请联系管理员");
+        }
+        if (p.projectName != null && !checkName(p.projectName, p.projectId)) throw new ServiceException("作品名称已存在");
+        checkSafeUrl(p.demoUrl, "演示地址");
+        checkSafeUrl(p.coverUrl, "封面链接");
+        checkSafeUrl(p.materialUrl, "作品链接");
+        p.updateBy = SecurityUtils.getUsername();
+        projectMapper.update(p);
+        writeLog(p.projectId, "update", "修改作品信息");
+    }
+
+    @Transactional
+    public void submit(Long projectId) {
+        Project p = requireOwned(projectId);
+        if (!"draft".equals(p.status) && !"rejected".equals(p.status)) throw new ServiceException("当前状态不可提交");
+        if (!contestService.stageActive("submit")) throw new ServiceException("当前不在投稿阶段");
+        contestService.requireConfirmed(p.userId);
+        formConfigService.validate(p.track, p.formData);
+        if (p.demoUrl == null || p.demoUrl.isBlank()) throw new ServiceException("请填写演示地址/作品链接");
+        checkSafeUrl(p.demoUrl, "演示地址");
+        Project upd = new Project();
+        upd.projectId = projectId;
+        upd.status = "submitted";
+        upd.submitTime = new Date();
+        upd.updateBy = SecurityUtils.getUsername();
+        projectMapper.update(upd);
+        voteService.evictVotableCache(projectId); // 上架/提交后立即可投缓存按新状态重建
+        writeLog(projectId, "submit", "提交作品");
+        p.status = "submitted";
+        reviewSyncService.sync(p);
+    }
+
+    @Transactional
+    public void delete(Long projectId) {
+        Project p = requireOwned(projectId);
+        if (!"draft".equals(p.status) && !isAdmin()) throw new ServiceException("仅草稿可删除");
+        // 级联清理关联数据：投票（含Redis计数）/材料/收藏/评审评分与修订/日志；作品本身保留逻辑删除
+        voteService.purgeProject(projectId);
+        materialMapper.deleteByProject(projectId);
+        favoriteMapper.deleteByProject(projectId);
+        reviewScoreMapper.deleteByProject(projectId);
+        scoreRevisionMapper.deleteByProject(projectId);
+        logMapper.deleteByProject(projectId);
+        projectMapper.softDelete(projectId);
+    }
+
+    // ---- 过程材料 ----
+    public List<ProjectMaterial> materials(Long projectId) { return materialMapper.selectByProject(projectId); }
+
+    /** URL 协议白名单：仅允许 http/https，拦截 javascript:/data:/vbscript: 等危险协议（防存储型 XSS） */
+    private static void checkSafeUrl(String url, String label) {
+        if (url == null || url.isBlank()) return;
+        String u = url.trim().toLowerCase();
+        if (!u.startsWith("http://") && !u.startsWith("https://")) {
+            throw new ServiceException(label + "仅支持 http/https 链接");
+        }
+    }
+
+    public void addMaterial(ProjectMaterial m) {
+        requireOwned(m.projectId);
+        if (m.fileUrl == null || m.fileUrl.isBlank()) throw new ServiceException("请上传文件");
+        checkSafeUrl(m.fileUrl, "材料链接");
+        materialMapper.insert(m);
+        writeLog(m.projectId, "material", "上传材料：" + m.materialName);
+    }
+
+    public void removeMaterial(Long materialId) {
+        Long projectId = materialMapper.selectProjectId(materialId);
+        if (projectId == null) throw new ServiceException("材料不存在");
+        requireOwned(projectId);
+        materialMapper.deleteById(materialId);
+    }
+
+    public List<ProjectLog> logs(Long projectId) { return logMapper.selectByProject(projectId); }
+
+    // ---- 管理端 ----
+    public void shelf(Long projectId, String shelfStatus) {
+        Project upd = new Project();
+        upd.projectId = projectId;
+        upd.shelfStatus = shelfStatus;
+        upd.updateBy = SecurityUtils.getUsername();
+        projectMapper.update(upd);
+        voteService.evictVotableCache(projectId); // 下架立即禁止投票
+        writeLog(projectId, "shelf", "1".equals(shelfStatus) ? "上架广场" : "下架广场");
+    }
+
+    public void changeStatus(Long projectId, String status) {
+        Project upd = new Project();
+        upd.projectId = projectId;
+        upd.status = status;
+        upd.updateBy = SecurityUtils.getUsername();
+        projectMapper.update(upd);
+        voteService.evictVotableCache(projectId); // 状态变更立即影响可投性
+        writeLog(projectId, "status", "状态变更为 " + status);
+    }
+
+    public boolean syncToReview(Long projectId) {
+        Project p = projectMapper.selectById(projectId);
+        if (p == null) throw new ServiceException("作品不存在");
+        boolean ok = reviewSyncService.sync(p);
+        writeLog(projectId, "sync", ok ? "同步评审系统成功" : "同步评审系统失败/未配置");
+        return ok;
+    }
+
+    // ---- 内部 ----
+    private Project requireOwned(Long projectId) {
+        Project p = projectMapper.selectById(projectId);
+        if (p == null) throw new ServiceException("作品不存在");
+        if (!p.userId.equals(SecurityUtils.getUserId()) && !isAdmin()) throw new ServiceException("无权操作他人作品");
+        return p;
+    }
+
+    private boolean isAdmin() {
+        return SecurityUtils.getLoginUser().getUser().isAdmin();
+    }
+
+    private String genShareCode() {
+        for (int attempt = 0; attempt < 5; attempt++) {
+            StringBuilder sb = new StringBuilder(8);
+            for (int i = 0; i < 8; i++) sb.append(CODE_CHARS.charAt(RANDOM.nextInt(CODE_CHARS.length())));
+            String code = sb.toString();
+            if (projectMapper.selectByShareCode(code) == null) return code;
+        }
+        throw new ServiceException("分享码生成失败，请重试");
+    }
+
+    private void writeLog(Long projectId, String action, String detail) {
+        ProjectLog l = new ProjectLog();
+        l.projectId = projectId;
+        l.operUserId = SecurityUtils.getUserId();
+        l.operName = SecurityUtils.getUsername();
+        l.action = action;
+        l.detail = detail;
+        logMapper.insert(l);
+    }
+}

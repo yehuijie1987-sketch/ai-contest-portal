@@ -1,0 +1,27 @@
+@import './amber';
+$--color-primary: $amber;
+$--color-success: $success;
+$--color-warning: $gold;
+$--color-danger: $danger;
+$--color-info: $muted;
+$--button-font-weight: 600;
+$--border-radius-base: 9px;
+$--color-text-primary: $text;
+$--color-text-regular: $secondary;
+$--color-text-secondary: $muted;
+$--color-text-placeholder: $muted;
+$--border-color-base: $border;
+$--border-color-light: $line;
+$--border-color-lighter: $line;
+$--background-color-base: $paper;
+$--table-header-bg-color: $paper;
+$--table-row-hover-bg-color: $soft;
+$--table-border: 1px solid $line;
+
+$--font-path: '~element-ui/lib/theme-chalk/fonts';
+
+@import "~element-ui/packages/theme-chalk/src/index";
+
+:export {
+  theme: $--color-primary;
+}

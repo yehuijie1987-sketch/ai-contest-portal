@@ -1,0 +1,49 @@
+@import './amber';
+:root {
+  --ink: #{$amber};
+  --ink-2: #a63106;
+  --ink-soft: #{$soft};
+  --paper: #{$paper};
+  --card: #{$surface};
+  --card-2: #faf4ed;
+  --line: #{$line};
+  --line-2: #{$border};
+  --grid: var(--line);
+  --text-1: #{$text};
+  --text-2: #{$secondary};
+  --text-3: #{$muted};
+  --green: #{$success};
+  --green-soft: #e8f6ef;
+  --danger: #{$danger};
+  --danger-soft: #fff1ed;
+  --gold: #{$gold};
+  --gold-2: #784500;
+  --gold-soft: #fff1cd;
+  --silver: #575d66;
+  --bronze: #9c4816;
+  --neon-cyan: var(--ink);
+  --neon-pink: var(--bronze);
+  --neon-yellow: var(--gold);
+  --neon-green: var(--green);
+  --neon-orange: var(--ink);
+  --neon-violet: var(--bronze);
+  --font-body: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+  --font-display: "Noto Sans SC", var(--font-body);
+  --font-arcade: var(--font-body);
+  --font-mono: var(--font-body);
+  --font-num: "Sora", var(--font-body);
+  /* 间距 */
+  --sp-1: 4px;  --sp-2: 8px;  --sp-3: 12px; --sp-4: 16px;
+  --sp-5: 24px; --sp-6: 32px; --sp-7: 48px; --sp-8: 64px;
+  --sp-9: 80px; --sp-10: 96px;
+
+  --r-s: 10px; --r-m: 18px; --r-pill: 999px;
+  --shadow-1: 0 7px 22px #773a070b, 0 2px 4px #65340705;
+  --shadow-2: 0 18px 46px #7e390f1c;
+  --glow-cyan: 0 5px 12px #e552111a;
+  --glow-pink: none; --glow-green: none; --glow-yellow: none;
+  --ease: cubic-bezier(.2, .8, .2, 1);
+  --dur-fast: .15s;
+  --dur: .3s;
+  --shell: 1200px;
+}

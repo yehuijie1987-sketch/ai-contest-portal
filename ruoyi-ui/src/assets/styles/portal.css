@@ -1,0 +1,44 @@
+.portal-shell { background: var(--paper); color: var(--text-1); font-family: var(--font-body); }
+.portal-shell .p-eyebrow { font-family: var(--font-arcade); font-size: 13px; letter-spacing: .06em; color: var(--neon-cyan); text-transform: uppercase; }
+.portal-shell .p-display { font-family: var(--font-display); font-weight: 900; color: var(--text-1); }
+.portal-shell .p-num { font-family: var(--font-num); font-variant-numeric: tabular-nums; }
+.portal-shell .p-mono { font-family: var(--font-mono); }
+
+/* ---- 区块头 ---- */
+.portal-shell .p-section-head { display: flex; align-items: baseline; gap: 14px; margin-bottom: var(--sp-5); }
+.portal-shell .p-section-head .p-index { font-family: var(--font-arcade); font-size: 12px; color: var(--neon-cyan); }
+.portal-shell .p-section-head h2 { font-family: var(--font-display); font-weight: 900; font-size: 26px; color: var(--text-1); margin: 0; }
+.portal-shell .p-section-head .p-en { font-family: var(--font-mono); font-size: 12px; letter-spacing: .14em; text-transform: uppercase; color: var(--text-3); margin-left: auto; }
+
+.portal-shell .p-card { background: var(--card); border: 1px solid var(--line); border-radius: var(--r-m); padding: var(--sp-6); box-shadow: var(--shadow-1); }
+.portal-shell .p-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; font-family: var(--font-mono); font-size: 14px; font-weight: 700; letter-spacing: .04em; padding: 12px 26px; border-radius: var(--r-s); border: 1px solid var(--neon-cyan); background: var(--neon-cyan); color: #fff; cursor: pointer; text-decoration: none; transition: all var(--dur-fast) var(--ease); text-transform: uppercase; }
+.portal-shell .p-btn:hover { background: var(--ink-2); border-color: var(--ink-2); transform: translateY(-2px); box-shadow: var(--glow-cyan); }
+.portal-shell .p-btn-gold { background: var(--neon-yellow); border-color: var(--neon-yellow); color: #fff; }
+.portal-shell .p-btn-gold:hover { background: var(--gold-2); border-color: var(--gold-2); box-shadow: var(--glow-yellow); }
+.portal-shell .p-btn-ghost { background: transparent; color: var(--neon-cyan); border-color: var(--line-2); }
+.portal-shell .p-btn-ghost:hover { background: var(--ink-soft); border-color: var(--neon-cyan); box-shadow: none; }
+.portal-shell .p-btn-sm { padding: 8px 16px; font-size: 12px; }
+
+/* ---- 标签 ---- */
+.portal-shell .p-tag { display: inline-flex; align-items: center; gap: 6px; font-family: var(--font-mono); font-size: 11px; font-weight: 700; padding: 3px 10px; border-radius: var(--r-s); letter-spacing: .04em; }
+.portal-shell .p-tag-green { background: var(--green-soft); color: var(--neon-green); border: 1px solid rgba(74,222,128,.3); }
+.portal-shell .p-tag-gold { background: var(--gold-soft); color: var(--neon-yellow); border: 1px solid rgba(250,204,21,.3); }
+.portal-shell .p-tag-ink { background: var(--ink-soft); color: var(--neon-cyan); border: 1px solid rgba(215,70,8,.3); }
+
+/* ---- 入场动效 ---- */
+@keyframes p-fade-up { from { transform: translateY(16px); } to { transform: translateY(0); } }
+.portal-shell .p-reveal { animation: p-fade-up .5s var(--ease) backwards; }
+.portal-shell .p-d1 { animation-delay: .05s; } .portal-shell .p-d2 { animation-delay: .12s; }
+.portal-shell .p-d3 { animation-delay: .2s; } .portal-shell .p-d4 { animation-delay: .28s; }
+.portal-shell .p-d5 { animation-delay: .36s; } .portal-shell .p-d6 { animation-delay: .44s; }
+.portal-shell .p-hairline { height: 1px; background: var(--line); border: 0; }
+.portal-shell .p-empty { color: var(--text-3); font-family: var(--font-mono); font-size: 13px; padding: var(--sp-5) 0; text-align: center; }
+
+/* 分页贴合内容底部，重心稳 */
+.portal-shell .pagination-container { background: transparent; padding: 18px 0 4px; margin-top: 12px; border-top: 1px solid var(--line); }
+
+@media (prefers-reduced-motion: reduce) {
+  .portal-shell .p-reveal { animation: none; }
+  .portal-shell::after { display: none; }
+  .portal-shell * { transition: none !important; }
+}

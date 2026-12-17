@@ -144,4 +144,8 @@ public interface SysUserMapper
      * @return 结果
      */
     public SysUser checkEmailUnique(String email);
+
+    /** 仅重置密码修改时间（重置初始密码后强制下次改密），避免全量更新用户 */
+    @org.apache.ibatis.annotations.Update("update sys_user set pwd_update_date = null where user_id = #{userId}")
+    int resetPwdUpdateDate(Long userId);
 }

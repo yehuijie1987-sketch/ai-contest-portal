@@ -1,0 +1,170 @@
+package com.ruoyi.contest.controller;
+
+import java.util.HashMap;
+import java.util.Map;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.web.bind.annotation.*;
+import com.ruoyi.common.core.controller.BaseController;
+import com.ruoyi.common.core.domain.AjaxResult;
+import com.ruoyi.common.core.page.TableDataInfo;
+import com.ruoyi.common.utils.SecurityUtils;
+import com.ruoyi.common.utils.ip.IpUtils;
+import com.ruoyi.contest.domain.ContestConfirm;
+import com.ruoyi.contest.domain.Project;
+import com.ruoyi.contest.domain.ProjectMaterial;
+import com.ruoyi.contest.service.ContestService;
+import com.ruoyi.contest.service.FavoriteService;
+import com.ruoyi.contest.service.PodcastService;
+import com.ruoyi.contest.service.ProjectService;
+import com.ruoyi.contest.service.VoteService;
+import jakarta.servlet.http.HttpServletRequest;
+
+/** 门户登录用户接口（参赛/投稿/投票/收藏） */
+@RestController
+@RequestMapping("/portal/user")
+public class PortalUserController extends BaseController {
+
+    @Autowired
+    private ContestService contestService;
+    @Autowired
+    private ProjectService projectService;
+    @Autowired
+    private VoteService voteService;
+    @Autowired
+    private FavoriteService favoriteService;
+    @Autowired
+    private PodcastService podcastService;
+
+    // ---- 参赛确认 ----
+    @GetMapping("/confirm")
+    public AjaxResult myConfirm() {
+        return success(contestService.myConfirm(SecurityUtils.getUserId()));
+    }
+
+    @PostMapping("/confirm")
+    public AjaxResult confirm(@RequestBody ContestConfirm form) {
+        return success(contestService.confirm(form));
+    }
+
+    @PostMapping("/quit")
+    public AjaxResult quit() {
+        contestService.quit();
+        return success();
+    }
+
+    // ---- 我的作品 ----
+    @GetMapping("/my-works")
+    public TableDataInfo myWorks(Project query) {
+        query.userId = SecurityUtils.getUserId();
+        startPage();
+        return getDataTable(projectService.list(query));
+    }
+
+    @GetMapping("/project/{id}")
+    public AjaxResult myProject(@PathVariable Long id) {
+        Project p = projectService.detail(id, SecurityUtils.getUserId());
+        if (!p.userId.equals(SecurityUtils.getUserId()) && !SecurityUtils.getLoginUser().getUser().isAdmin()) {
+            return error("无权查看他人作品管理信息");
+        }
+        Map<String, Object> data = new HashMap<>();
+        data.put("project", p);
+        data.put("materials", projectService.materials(id));
+        data.put("logs", projectService.logs(id));
+        return success(data);
+    }
+
+    @GetMapping("/project/checkName")
+    public AjaxResult checkName(@RequestParam String name, @RequestParam(required = false) Long excludeId) {
+        return success(projectService.checkName(name, excludeId));
+    }
+
+    @PostMapping("/project")
+    public AjaxResult create(@RequestBody Project project) {
+        return success(projectService.create(project));
+    }
+
+    @PutMapping("/project")
+    public AjaxResult update(@RequestBody Project project) {
+        projectService.update(project);
+        return success();
+    }
+
+    @PostMapping("/project/submit/{id}")
+    public AjaxResult submit(@PathVariable Long id) {
+        projectService.submit(id);
+        return success();
+    }
+
+    @DeleteMapping("/project/{id}")
+    public AjaxResult delete(@PathVariable Long id) {
+        projectService.delete(id);
+        return success();
+    }
+
+    // ---- 过程材料 ----
+    @GetMapping("/materials/{projectId}")
+    public AjaxResult materials(@PathVariable Long projectId) {
+        return success(projectService.materials(projectId));
+    }
+
+    @PostMapping("/material")
+    public AjaxResult addMaterial(@RequestBody ProjectMaterial material) {
+        projectService.addMaterial(material);
+        return success();
+    }
+
+    @DeleteMapping("/material/{id}")
+    public AjaxResult removeMaterial(@PathVariable Long id) {
+        projectService.removeMaterial(id);
+        return success();
+    }
+
+    // ---- 收藏 ----
+    @PostMapping("/favorite/{projectId}")
+    public AjaxResult toggleFavorite(@PathVariable Long projectId) {
+        return success(favoriteService.toggle(SecurityUtils.getUserId(), projectId));
+    }
+
+    @GetMapping("/favorites")
+    public AjaxResult favorites() {
+        return success(favoriteService.mine(SecurityUtils.getUserId()));
+    }
+
+    // ---- 投票 ----
+    @PostMapping("/vote/{projectId}")
+    public AjaxResult vote(@PathVariable Long projectId, HttpServletRequest request) {
+        String deviceId = request.getHeader("X-Device-Id");
+        return success(voteService.vote(SecurityUtils.getUserId(), projectId, IpUtils.getIpAddr(request), deviceId));
+    }
+
+    @PostMapping("/vote/revoke/{projectId}")
+    public AjaxResult revoke(@PathVariable Long projectId) {
+        voteService.revoke(SecurityUtils.getUserId(), projectId);
+        return success();
+    }
+
+    @GetMapping("/vote/myStatus")
+    public AjaxResult voteStatus() {
+        return success(voteService.myStatus(SecurityUtils.getUserId()));
+    }
+
+    // ---- 播客收藏 ----
+    @PostMapping("/podcast/favorite/{podcastId}")
+    public AjaxResult podcastFavorite(@PathVariable Long podcastId) {
+        return success(podcastService.toggleFavorite(SecurityUtils.getUserId(), podcastId));
+    }
+
+    // ---- 个人信息聚合 ----
+    @GetMapping("/my-info")
+    public AjaxResult myInfo() {
+        Long uid = SecurityUtils.getUserId();
+        Map<String, Object> data = new HashMap<>();
+        data.put("confirm", contestService.myConfirm(uid));
+        data.put("voteStatus", voteService.myStatus(uid));
+        Project q = new Project();
+        q.userId = uid;
+        data.put("works", projectService.list(q));
+        data.put("favorites", favoriteService.mine(uid));
+        return success(data);
+    }
+}

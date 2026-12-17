@@ -6,9 +6,9 @@ spring:
         druid:
             # 主库数据源
             master:
-                url: jdbc:mysql://localhost:3306/ry-vue?useUnicode=true&characterEncoding=utf8&zeroDateTimeBehavior=convertToNull&useSSL=true&serverTimezone=GMT%2B8
+                url: jdbc:mysql://localhost:3306/contest_portal?useUnicode=true&characterEncoding=utf8&zeroDateTimeBehavior=convertToNull&useSSL=false&serverTimezone=GMT%2B8&allowPublicKeyRetrieval=true
                 username: root
-                password: password
+                password: 123456
             # 从库数据源
             slave:
                 # 从数据源开关/默认关闭
@@ -20,8 +20,8 @@ spring:
             initialSize: 5
             # 最小连接池数量
             minIdle: 10
-            # 最大连接池数量
-            maxActive: 20
+            # 最大连接池数量（高并发投票场景；生产 MySQL 需同步调大 max_connections）
+            maxActive: 50
             # 配置获取连接等待超时的时间
             maxWait: 60000
             # 配置连接超时时间
@@ -42,8 +42,8 @@ spring:
             webStatFilter: 
                 enabled: true
             statViewServlet:
-                enabled: true
-                # 设置白名单，不填则允许所有访问
+                enabled: false
+                # 生产不开放 Druid 控制台
                 allow:
                 url-pattern: /druid/*
                 # 控制台管理用户名和密码

@@ -1,0 +1,31 @@
+body, .app-wrapper, .main-container, .app-main { background: var(--paper); color: var(--text-1); }
+#app .sidebar-container { border-right: 1px solid var(--line); }
+#app .sidebar-container .el-menu-item.is-active { background: var(--ink-soft) !important; color: var(--ink) !important; box-shadow: inset 3px 0 var(--ink); }
+#app .sidebar-container .el-menu-item:hover, #app .sidebar-container .el-submenu__title:hover { background: var(--card-2) !important; }
+.app-main .el-card, .el-dialog, .el-message-box, .app-container > .el-table {
+  border: 1px solid var(--line); border-radius: var(--r-m); box-shadow: var(--shadow-1);
+}
+.app-main .el-table th.el-table__cell { background: #fcf4eb; color: var(--text-2); }
+.el-button--primary:not(.is-plain):not(.is-disabled), .portal-shell .p-btn:not(.p-btn-ghost):not(.p-btn-gold) {
+  background: linear-gradient(115deg,#d84a0b,#c93804); color: white; border-color: #cc420a;
+  box-shadow: inset 0 1px 1px #ffffff52, 0 5px 12px #f44f181c;
+}
+.el-button--primary:not(.is-plain):not(.is-disabled):hover { background: var(--ink-2); }
+.el-button--primary.is-disabled { background: #f4ece5; border-color: var(--line); color: var(--text-3); }
+.el-alert--info.is-light { color: var(--text-2); background: var(--card-2); }
+.el-alert--success.is-light { color: var(--green); background: var(--green-soft); }
+.pagination-container { background: transparent; }
+.el-dialog { max-width: 94vw; }
+.login, .register {
+  display: flex; justify-content: center; align-items: center; min-height: 100%;
+  padding: 42px 0; background: radial-gradient(ellipse at 75% 15%, #ffdfbb, transparent 55%), linear-gradient(130deg,#fffdfa,#f9efe4);
+}
+.login-form, .register-form {
+  background: rgba(255,255,255,.93); width: min(400px,94vw); padding: 30px 28px 14px;
+  border-radius: 20px; box-shadow: var(--shadow-2); border: 1px solid white;
+  .title { text-align: center; color: var(--text-1); margin: 0 auto 26px; font-size: 22px; }
+  .el-input__inner { height: 42px; }
+  .input-icon { color: var(--text-3); width: 14px; height: 42px; margin-left: 2px; }
+  .link-type { color: var(--ink); }
+}
+.el-login-footer, .el-register-footer { color: var(--text-3); font-size: 12px; position: absolute; bottom: 10px; text-align: center; }

@@ -1,0 +1,200 @@
+<template>
+  <div class="login">
+    <el-form ref="loginForm" :model="loginForm" :rules="loginRules" class="login-form">
+      <img src="/contest-mark.svg" class="login-logo" alt="" />
+      <h3 class="title">{{ schoolName }}</h3>
+      <el-form-item prop="username">
+        <el-input
+          v-model="loginForm.username"
+          type="text"
+          auto-complete="off"
+          placeholder="账号"
+        >
+          <svg-icon slot="prefix" icon-class="user" class="el-input__icon input-icon" />
+        </el-input>
+      </el-form-item>
+      <el-form-item prop="password">
+        <el-input
+          v-model="loginForm.password"
+          type="password"
+          auto-complete="off"
+          placeholder="密码"
+          @keyup.enter.native="handleLogin"
+        >
+          <svg-icon slot="prefix" icon-class="password" class="el-input__icon input-icon" />
+        </el-input>
+      </el-form-item>
+      <el-form-item prop="code" v-if="captchaEnabled">
+        <el-input
+          v-model="loginForm.code"
+          auto-complete="off"
+          placeholder="验证码"
+          style="width: 63%"
+          @keyup.enter.native="handleLogin"
+        >
+          <svg-icon slot="prefix" icon-class="validCode" class="el-input__icon input-icon" />
+        </el-input>
+        <div class="login-code">
+          <img :src="codeUrl" @click="getCode" class="login-code-img"/>
+        </div>
+      </el-form-item>
+      <el-checkbox v-model="loginForm.rememberMe" style="margin:0px 0px 25px 0px;">记住密码</el-checkbox>
+      <el-form-item style="width:100%;">
+        <el-button
+          :loading="loading"
+          size="medium"
+          type="primary"
+          style="width:100%;"
+          @click.native.prevent="handleLogin"
+        >
+          <span v-if="!loading">登 录</span>
+          <span v-else>登 录 中...</span>
+        </el-button>
+        <div style="float: right;" v-if="register">
+          <router-link class="link-type" :to="{ path: '/register', query: { redirect: redirect } }">立即注册</router-link>
+        </div>
+      </el-form-item>
+      <div v-if="ssoEnabled" class="sso-entry">
+        <el-divider content-position="center">或</el-divider>
+        <el-button class="sso-btn" @click.native.prevent="ssoLogin">学校统一身份登录</el-button>
+      </div>
+    </el-form>
+    <!--  底部  -->
+    <div class="el-login-footer">
+      <span>Copyright © 2026 {{ schoolName }} All Rights Reserved.</span>
+    </div>
+  </div>
+</template>
+
+<script>
+import { registrationInfo } from "@/api/contest/portal";
+import { getCodeImg } from "@/api/login";
+import { getConfigKey } from "@/api/system/config";
+import { ssoConfig } from "@/api/contest/sso";
+import Cookies from "js-cookie";
+import { encrypt, decrypt } from '@/utils/jsencrypt'
+
+export default {
+  name: "Login",
+  data() {
+    return {
+      codeUrl: "",
+      loginForm: {
+        username: "",
+        password: "",
+        rememberMe: false,
+        code: "",
+        uuid: ""
+      },
+      loginRules: {
+        username: [
+          { required: true, trigger: "blur", message: "请输入您的账号" }
+        ],
+        password: [
+          { required: true, trigger: "blur", message: "请输入您的密码" }
+        ],
+        code: [{ required: true, trigger: "change", message: "请输入验证码" }]
+      },
+      loading: false,
+      // 验证码开关
+      captchaEnabled: true,
+      // 注册开关
+      register: false,
+      schoolName: '高校 AI 大赛',
+      // 学校 SSO
+      ssoEnabled: false,
+      ssoLoginUrl: "",
+      redirect: undefined
+    };
+  },
+  watch: {
+    $route: {
+      handler: function(route) {
+        this.redirect = route.query && route.query.redirect;
+      },
+      immediate: true
+    }
+  },
+  created() {
+    this.getCode();
+    this.getCookie();
+    this.getSso();
+    registrationInfo().then(res => { this.register = !!res.data.canRegister; this.schoolName = res.data.schoolName || this.schoolName });
+  },
+  methods: {
+    getSso() {
+      ssoConfig().then(res => {
+        const d = res.data || {};
+        this.ssoEnabled = !!d.enabled;
+        this.ssoLoginUrl = d.loginUrl || "";
+      }).catch(() => {});
+    },
+    ssoLogin() {
+      if (this.ssoLoginUrl) window.location.href = this.ssoLoginUrl;
+    },
+    getCode() {
+      getCodeImg().then(res => {
+        this.captchaEnabled = res.captchaEnabled === undefined ? true : res.captchaEnabled;
+        if (this.captchaEnabled) {
+          this.codeUrl = "data:image/gif;base64," + res.img;
+          this.loginForm.uuid = res.uuid;
+        }
+      });
+    },
+    getCookie() {
+      const username = Cookies.get("username");
+      const password = Cookies.get("password");
+      const rememberMe = Cookies.get('rememberMe')
+      this.loginForm = {
+        username: username === undefined ? this.loginForm.username : username,
+        password: password === undefined ? this.loginForm.password : decrypt(password),
+        rememberMe: rememberMe === undefined ? false : Boolean(rememberMe)
+      };
+    },
+    handleLogin() {
+      this.$refs.loginForm.validate(valid => {
+        if (valid) {
+          this.loading = true;
+          if (this.loginForm.rememberMe) {
+            Cookies.set("username", this.loginForm.username, { expires: 30 });
+            Cookies.set("password", encrypt(this.loginForm.password), { expires: 30 });
+            Cookies.set('rememberMe', this.loginForm.rememberMe, { expires: 30 });
+          } else {
+            Cookies.remove("username");
+            Cookies.remove("password");
+            Cookies.remove('rememberMe');
+          }
+          this.$store.dispatch("Login", this.loginForm).then(() => {
+            return this.$store.dispatch("GetInfo");
+          }).then(res => {
+            const roles = this.$store.getters.roles || [];
+            const defaultPath = roles.includes("expert") ? "/portal/review" : "/portal/home";
+            const go = () => this.$router.push({ path: this.redirect || defaultPath }).catch(()=>{});
+            const user = (res && res.user) || {};
+            // 首次登录强制修改初始密码（sys.account.initPasswordModify 开启且从未改过密码）
+            getConfigKey("sys.account.initPasswordModify").then(cfg => {
+              if (cfg.msg === "true" && user.pwdUpdateDate == null) {
+                this.$router.push({ path: "/user/profile", query: { activeTab: "resetPwd" } }).catch(()=>{});
+              } else {
+                go();
+              }
+            }).catch(go);
+          }).catch(() => {
+            this.loading = false;
+            if (this.captchaEnabled) {
+              this.getCode();
+            }
+          });
+        }
+      });
+    }
+  }
+};
+</script>
+
+<style scoped>
+.login-logo { display: block; width: 64px; margin: 0 auto 16px; }
+.login-code, .register-code { float: right; width: 33%; height: 42px; }
+.login-code img, .register-code img { height: 100%; max-width: 100%; cursor: pointer; }
+.sso-btn { width: 100%; color: var(--ink); }
+</style>

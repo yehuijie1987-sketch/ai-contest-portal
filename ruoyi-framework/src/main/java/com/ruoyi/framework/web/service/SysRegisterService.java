@@ -86,6 +86,8 @@ public class SysRegisterService
             }
             else
             {
+                // 注册即赋「参赛队伍」角色（role_id=5）
+                userService.insertUserAuth(sysUser.getUserId(), new Long[]{5L});
                 AsyncManager.me().execute(AsyncFactory.recordLogininfor(username, Constants.REGISTER, MessageUtils.message("user.register.success")));
             }
         }

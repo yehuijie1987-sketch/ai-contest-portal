@@ -1,0 +1,106 @@
+package com.ruoyi.contest.service;
+
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.*;
+
+import java.io.ByteArrayOutputStream;
+import java.util.List;
+import java.util.Map;
+import org.apache.poi.xssf.usermodel.XSSFWorkbook;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.Spy;
+import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.mock.web.MockMultipartFile;
+import org.springframework.transaction.support.TransactionTemplate;
+import org.springframework.transaction.support.TransactionCallback;
+import com.ruoyi.common.core.domain.entity.SysUser;
+import com.ruoyi.common.core.domain.entity.SysRole;
+import com.ruoyi.common.exception.ServiceException;
+import com.ruoyi.common.utils.SecurityUtils;
+import com.ruoyi.contest.domain.ContestConfirm;
+import com.ruoyi.contest.mapper.RegistrationMapper;
+import com.ruoyi.contest.mapper.ContestConfirmMapper;
+import com.ruoyi.system.service.ISysUserService;
+import com.ruoyi.system.service.ISysConfigService;
+
+@ExtendWith(MockitoExtension.class)
+class RegistrationTest {
+    @Mock RegistrationMapper registration;
+    @Mock ContestConfirmMapper confirms;
+    @Mock ISysUserService users;
+    @Mock ISysConfigService config;
+    @Mock TransactionTemplate tx;
+    @InjectMocks RegistrationImportService importer;
+    @Spy @InjectMocks ContestService contest;
+
+    @Test void importOnlyRejectsSelfAndImportedIdentityCannotBeChanged() {
+        try (var security = mockStatic(SecurityUtils.class)) {
+            security.when(SecurityUtils::getUserId).thenReturn(7L);
+            doReturn(true).when(contest).stageActive("register");
+            when(registration.mode(1L,1L)).thenReturn("import","both");
+            ContestConfirm input = new ContestConfirm();
+            input.studentNo = "007";
+            input.realName = "示例";
+            assertThrows(ServiceException.class, () -> contest.confirm(input));
+            ContestConfirm imported = new ContestConfirm();
+            imported.source = "import";
+            imported.confirmStatus = "0";
+            when(confirms.selectByUserId(7L)).thenReturn(imported);
+            assertThrows(ServiceException.class, () -> contest.confirm(input));
+            verify(confirms, never()).update(any());
+        }
+    }
+
+    @Test void selfOnlyRejectsFileBeforeProcessing() {
+        when(registration.mode(1L,1L)).thenReturn("self");
+        assertThrows(ServiceException.class, () -> importer.read(new MockMultipartFile("file", new byte[0])));
+        verifyNoInteractions(users, confirms);
+    }
+
+    @Test void withdrawnIsNotEligible() {
+        ContestConfirm entry = new ContestConfirm();
+        entry.confirmStatus = "1";
+        when(confirms.selectByUserId(7L)).thenReturn(entry);
+        assertThrows(ServiceException.class, () -> contest.requireConfirmed(7L));
+    }
+
+    @Test void mixedFileCreatesOnlyBlankAccountsAndPreservesRowNumbers() throws Exception {
+        when(registration.mode(1L,1L)).thenReturn("both");
+        when(registration.studentRole()).thenReturn(5L);
+        when(config.selectConfigByKey("sys.user.initPassword")).thenReturn("mock-only");
+        when(tx.execute(any())).thenAnswer(i -> i.<TransactionCallback<?>>getArgument(0).doInTransaction(null));
+        SysUser existing = new SysUser();
+        existing.setUserName("student");
+        existing.setStatus("0");
+        existing.setUserId(7L);
+        SysRole team = new SysRole();
+        team.setRoleId(5L);
+        existing.setRoles(List.of(team));
+        when(registration.accounts("student")).thenReturn(1);
+        when(users.selectUserByUserName("student")).thenReturn(existing);
+        doAnswer(i -> { i.<SysUser>getArgument(0).setUserId(8L); return 1; }).when(users).insertUser(any());
+        ByteArrayOutputStream data = new ByteArrayOutputStream();
+        try (var book = new XSSFWorkbook()) {
+            var sheet = book.createSheet();
+            int n = 0;
+            for (String[] fields : List.of(RegistrationImportService.COLUMNS, new String[]{"student","已有","007"},
+                    new String[]{"","新建","008"}, new String[]{"unknown","未知","009"})) {
+                var row = sheet.createRow(n++);
+                for (int i=0;i<fields.length;i++) row.createCell(i).setCellValue(fields[i]);
+            }
+            book.write(data);
+        }
+        try (var security = mockStatic(SecurityUtils.class)) {
+            Map<String,Object> result = importer.read(new MockMultipartFile("file",data.toByteArray()));
+            assertEquals(2, result.get("imported"));
+            assertEquals(1, result.get("created"));
+            assertEquals(4, ((Map<?,?>)((List<?>)result.get("errors")).get(0)).get("row"));
+            verify(users).insertUser(argThat(u -> "s1_008".equals(u.getUserName())));
+            verify(confirms).insert(argThat(c -> c.userId == 7L && "007".equals(c.studentNo) && "import".equals(c.source)));
+            verify(users,never()).updateUser(any());
+        }
+    }
+}
