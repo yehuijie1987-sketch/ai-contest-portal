@@ -39,7 +39,7 @@
       </section>
 
       <section class="p-card block p-reveal p-d4" v-if="work.teamMembers">
-        <div class="p-section-head"><h2>团队成员</h2><span class="p-en">Team</span></div>
+        <div class="p-section-head"><h2>成员分工</h2><span class="p-en">Team</span></div>
         <p class="summary">{{ work.teamMembers }}</p>
       </section>
     </template>

@@ -5,7 +5,7 @@
       <h1 class="p-display">{{ form.projectId ? '编辑作品' : '提交你的创造' }}</h1>
     </div>
     <el-alert v-if="checked && !confirmed" type="warning" :closable="false" class="mb">
-      尚无有效报名记录，请先 <router-link to="/portal/registration">查看报名方式</router-link>。
+      无编辑权限，请先 <router-link to="/portal/registration">查看团队</router-link>。
     </el-alert>
 
     <el-form v-if="confirmed" ref="form" :model="form" label-width="120px" class="p-card submit-card p-reveal p-d1" v-loading="loading">
@@ -24,8 +24,8 @@
       <el-form-item label="任课老师" v-if="form.track === 'A'">
         <el-input v-model="form.teacherName" placeholder="A赛道必填，用于匹配初评老师" />
       </el-form-item>
-      <el-form-item label="团队成员">
-        <el-input v-model="form.teamMembers" type="textarea" :rows="2" placeholder="姓名/学号/分工，多人换行填写" />
+      <el-form-item label="分工说明">
+        <el-input v-model="form.teamMembers" type="textarea" :rows="2" placeholder="选填，报名成员以我的团队为准" />
       </el-form-item>
       <el-form-item label="作品简介">
         <el-input v-model="form.summary" type="textarea" :rows="4" maxlength="2000" show-word-limit placeholder="介绍作品做了什么、怎么做的" />
@@ -59,7 +59,7 @@
 
       <el-form-item>
         <el-button @click="save('draft')" :loading="saving">存为草稿</el-button>
-        <el-button type="primary" @click="saveAndSubmit" :loading="saving">保存并提交</el-button>
+        <el-button v-if="leader" type="primary" @click="saveAndSubmit" :loading="saving">保存并提交</el-button>
         <el-button @click="$router.push('/portal/my-works')">返回我的作品</el-button>
       </el-form-item>
     </el-form>
@@ -67,7 +67,7 @@
 </template>
 
 <script>
-import { formSchema, createProject, updateProject, submitProject, myProject, checkProjectName, myConfirm } from '@/api/contest/portal'
+import { formSchema, createProject, updateProject, submitProject, myProject, checkProjectName, myConfirm, registrationInfo } from '@/api/contest/portal'
 import ContestUpload from '@/components/ContestUpload'
 
 export default {
@@ -75,14 +75,15 @@ export default {
   components: { ContestUpload },
   data() {
     return {
-      loading: false, saving: false, confirmed: false, checked: false,
+      leader: false, loading: false, saving: false, confirmed: false, checked: false,
       schema: [], formData: {},
-      form: { projectId: null, projectName: '', track: 'A', direction: '', teacherName: '', teamMembers: '', summary: '', demoUrl: '', materialUrl: '', coverUrl: '' }
+      form: { projectId: null, revision: 0, projectName: '', track: 'A', direction: '', teacherName: '', teamMembers: '', summary: '', demoUrl: '', materialUrl: '', coverUrl: '' }
     }
   },
   created() {
-    myConfirm().then(res => {
-      this.confirmed = !!(res.data && res.data.confirmStatus === '0')
+    Promise.all([myConfirm(), registrationInfo()]).then(([res, info]) => {
+      this.leader = !!res.data && res.data.userId === res.data.leaderId
+      this.confirmed = !!(res.data && res.data.confirmStatus === '0' && (this.leader || info.data.memberEdit))
       this.checked = true
     })
     const id = this.$route.query.id
@@ -124,7 +125,8 @@ export default {
       const payload = this.buildPayload()
       const req = this.form.projectId ? updateProject(payload) : createProject(payload)
       return req.then(res => {
-        if (!this.form.projectId && res.data) this.form.projectId = res.data.projectId
+        if (this.form.projectId) this.form.revision++
+        else this.form.projectId = res.data.projectId
         this.$message.success('已保存草稿')
         return this.form.projectId
       }).finally(() => { this.saving = false })

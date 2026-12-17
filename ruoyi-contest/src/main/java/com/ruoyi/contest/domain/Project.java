@@ -6,6 +6,8 @@ import java.util.Date;
 public class Project {
     public Long schoolId;
     public Long contestId;
+    public Long teamId;
+    public Integer revision;
     public Long projectId;
     public String projectName;
     public String shareCode;

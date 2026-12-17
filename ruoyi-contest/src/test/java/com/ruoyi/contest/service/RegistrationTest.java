@@ -28,6 +28,7 @@ import com.ruoyi.system.service.ISysConfigService;
 
 @ExtendWith(MockitoExtension.class)
 class RegistrationTest {
+    @Mock TeamService teams;
     @Mock RegistrationMapper registration;
     @Mock ContestConfirmMapper confirms;
     @Mock ISysUserService users;
@@ -101,6 +102,58 @@ class RegistrationTest {
             verify(users).insertUser(argThat(u -> "s1_008".equals(u.getUserName())));
             verify(confirms).insert(argThat(c -> c.userId == 7L && "007".equals(c.studentNo) && "import".equals(c.source)));
             verify(users,never()).updateUser(any());
+        }
+    }
+
+    private MockMultipartFile teamSheet(String... flags) throws Exception {
+        ByteArrayOutputStream data = new ByteArrayOutputStream();
+        try (var book = new XSSFWorkbook()) {
+            var sheet = book.createSheet();
+            var header = sheet.createRow(0);
+            for (int i=0; i<4; i++) header.createCell(i).setCellValue(RegistrationImportService.TEAM_COLUMNS[i]);
+            for (int i=0; i<flags.length; i++) {
+                var row = sheet.createRow(i+1);
+                if (i==0) row.createCell(0).setCellValue("测试队");
+                row.createCell(1).setCellValue("学生"+i);
+                row.createCell(2).setCellValue("00"+i);
+                row.createCell(3).setCellValue(flags[i]);
+            }
+            book.write(data);
+        }
+        return new MockMultipartFile("file",data.toByteArray());
+    }
+
+    @Test void missingOrDuplicateLeaderRejectsWholeTeam() throws Exception {
+        when(registration.mode(1L,1L)).thenReturn("both");
+        when(teams.rules()).thenReturn(new TeamService.Rules(1,5,1,1));
+        for (String flag : List.of("是","否")) {
+            var result=importer.read(teamSheet(flag,flag),true);
+            assertEquals(0,result.get("teams"));
+            assertEquals(1,((List<?>)result.get("errors")).size());
+        }
+        verifyNoInteractions(users,confirms,tx);
+    }
+
+    @Test void previewDoesNotCreateAccountsAndNonFirstLeaderOwnsTeam() throws Exception {
+        when(registration.mode(1L,1L)).thenReturn("both");
+        when(teams.rules()).thenReturn(new TeamService.Rules(1,5,1,1));
+        when(config.selectConfigByKey("sys.user.initPassword")).thenReturn("mock-only");
+        when(tx.execute(any())).thenAnswer(i -> i.<TransactionCallback<?>>getArgument(0).doInTransaction(null));
+        var sheet=teamSheet("否","是");
+        assertEquals(2,importer.read(sheet,true).get("created"));
+        verifyNoInteractions(users);
+        verify(confirms,never()).insert(any());
+        doAnswer(i -> {
+            SysUser u=i.getArgument(0);
+            u.setUserId("s1_001".equals(u.getUserName()) ? 10L : 11L);
+            return 1;
+        }).when(users).insertUser(any());
+        when(teams.create("测试队",10L)).thenReturn(89L);
+        try (var security=mockStatic(SecurityUtils.class)) {
+            var result=importer.read(sheet);
+            assertEquals(1,result.get("teams"));
+            assertEquals(2,result.get("imported"));
+            verify(confirms,times(2)).insert(argThat(c -> c.teamId==89L));
         }
     }
 }

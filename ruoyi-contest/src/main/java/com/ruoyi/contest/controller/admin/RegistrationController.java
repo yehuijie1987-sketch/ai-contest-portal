@@ -26,6 +26,30 @@ import static com.ruoyi.contest.tenant.SchoolContext.*;
 @RequestMapping("/contest/registration")
 public class RegistrationController extends BaseController {
     @Autowired private RegistrationMapper mapper;
+    @Autowired private com.ruoyi.contest.service.TeamService teams;
+
+    @PreAuthorize("@ss.hasPermi('contest:registration:edit')")
+    @PutMapping("/rules")
+    public AjaxResult rules(@RequestBody com.ruoyi.contest.service.TeamService.Rules rules) {
+        teams.configure(rules);
+        return success();
+    }
+
+    @PreAuthorize("@ss.hasPermi('contest:registration:edit')")
+    @Log(title="团队调整",businessType=BusinessType.UPDATE)
+    @PostMapping("/team/{id}/{action}")
+    public AjaxResult manage(@PathVariable Long id,@PathVariable String action,@RequestBody ContestConfirm input) {
+        if (!Set.of("transfer","remove","quit","rename","clear").contains(action)) return error("操作无效");
+        teams.change(id,action,input,true);
+        return success();
+    }
+
+    @PreAuthorize("@ss.hasPermi('contest:registration:list')")
+    @GetMapping("/teams")
+    public TableDataInfo teams(String keyword,String source,String status) {
+        startPage();
+        return getDataTable(mapper.teams(getSchoolId(),getContestId(),keyword,source,status));
+    }
     @Autowired private RegistrationImportService importer;
     @Autowired private ContestService contest;
 
@@ -64,6 +88,26 @@ public class RegistrationController extends BaseController {
     }
 
     @PreAuthorize("@ss.hasPermi('contest:registration:import')")
+    @Log(title="团队补录",businessType=BusinessType.IMPORT,isSaveRequestData=false)
+    @PostMapping("/supplement/{id}")
+    public AjaxResult supplement(@PathVariable Long id,@RequestBody ContestConfirm input) {
+        importer.supplement(id,input);
+        return success();
+    }
+
+    @PreAuthorize("@ss.hasPermi('contest:registration:import')")
+    @PostMapping("/preview")
+    public AjaxResult preview(@RequestParam("file") MultipartFile file) {
+        return success(importer.read(file,true));
+    }
+
+    @PreAuthorize("@ss.hasPermi('contest:registration:list')")
+    @GetMapping("/history")
+    public AjaxResult history() {
+        return success(mapper.history(getSchoolId(),getContestId()));
+    }
+
+    @PreAuthorize("@ss.hasPermi('contest:registration:import')")
     @PostMapping("/template")
     public void template(HttpServletResponse response) throws IOException {
         write(response, null);
@@ -81,8 +125,8 @@ public class RegistrationController extends BaseController {
         response.setHeader("Content-Disposition", "attachment; filename=registration.xlsx");
         try (SXSSFWorkbook book = new SXSSFWorkbook()) {
             Sheet sheet = book.createSheet("报名名单");
-            List<String> columns = new ArrayList<>(List.of(RegistrationImportService.COLUMNS));
-            if (roster != null) columns.addAll(List.of("报名来源","报名状态","报名时间"));
+            List<String> columns = new ArrayList<>(List.of(RegistrationImportService.TEAM_COLUMNS));
+            if (roster != null) columns.addAll(List.of("学院","手机号","报名来源","报名状态","报名时间"));
             CellStyle text = book.createCellStyle();
             text.setDataFormat(book.createDataFormat().getFormat("@"));
             Row header = sheet.createRow(0);
@@ -97,7 +141,7 @@ public class RegistrationController extends BaseController {
                 int number = 0;
                 for (ContestConfirm c : roster) {
                     Row row = sheet.createRow(++number);
-                    String[] values = {c.userName,c.realName,c.studentNo,c.college,c.phone,
+                    String[] values = {c.teamName,c.realName,c.studentNo,c.userId.equals(c.leaderId)?"是":"否",c.userName,c.college,c.phone,
                         "import".equals(c.source) ? "名单导入" : "自主报名", "0".equals(c.confirmStatus) ? "已报名" : "已退赛",
                         c.confirmTime == null ? "" : fmt.format(c.confirmTime)};
                     for (int i=0; i<values.length; i++) row.createCell(i).setCellValue(values[i]);

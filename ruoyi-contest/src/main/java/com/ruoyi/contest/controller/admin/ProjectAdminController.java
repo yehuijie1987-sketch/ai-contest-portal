@@ -32,7 +32,7 @@ public class ProjectAdminController extends BaseController {
     @GetMapping("/{id}")
     public AjaxResult getInfo(@PathVariable Long id) {
         Map<String, Object> data = new HashMap<>();
-        data.put("project", projectService.detail(id, null));
+        data.put("project", projectService.detail(id, getUserId()));
         data.put("materials", projectService.materials(id));
         data.put("logs", projectService.logs(id));
         return success(data);

@@ -43,7 +43,7 @@ EOF
 systemctl restart mysql
 
 echo "==> 3/7 导入数据库（基础+定时+大赛+评审+角色，utf8mb4）"
-for f in ry_20261117 quartz contest review roles sso upload tenant registration; do
+for f in ry_20261117 quartz contest review roles sso upload tenant registration team; do
   mysql -uroot -p"${DB_PASS}" --default-character-set=utf8mb4 "${DB_NAME}" < "${SCRIPT_DIR}/sql/${f}.sql"
 done
 # 设置 admin 强密码 + 停用 RuoYi 演示账号 ry

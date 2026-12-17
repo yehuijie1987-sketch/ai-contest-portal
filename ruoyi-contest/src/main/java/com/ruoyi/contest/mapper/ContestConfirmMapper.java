@@ -10,7 +10,7 @@ public interface ContestConfirmMapper {
         return selectByUserIdAndSchoolAndContest(userId, SchoolContext.getSchoolId(), SchoolContext.getContestId());
     }
 
-    @Select("select * from biz_contest_confirm where user_id = #{userId} and school_id = #{schoolId} and contest_id = #{contestId}")
+    @Select("select c.*,t.team_name,t.leader_id from biz_contest_confirm c left join biz_team t using(team_id,school_id,contest_id) where user_id = #{userId} and school_id = #{schoolId} and contest_id = #{contestId}")
     ContestConfirm selectByUserIdAndSchoolAndContest(@Param("userId") Long userId, @Param("schoolId") Long schoolId, @Param("contestId") Long contestId);
 
     default ContestConfirm selectByStudentNo(String studentNo) {
@@ -26,10 +26,13 @@ public interface ContestConfirmMapper {
         return insertBySchoolAndContest(confirm);
     }
 
-    @Insert("insert into biz_contest_confirm (user_id, real_name, student_no, college, phone, confirm_status, confirm_time, source, school_id, contest_id) " +
-            "values (#{userId}, #{realName}, #{studentNo}, #{college}, #{phone}, '0', sysdate(), #{source}, #{schoolId}, #{contestId})")
+    @Insert("insert into biz_contest_confirm (team_id,user_id, real_name, student_no, college, phone, confirm_status, confirm_time, source, school_id, contest_id) " +
+            "values (#{teamId},#{userId}, #{realName}, #{studentNo}, #{college}, #{phone}, '0', sysdate(), #{source}, #{schoolId}, #{contestId})")
     @Options(useGeneratedKeys = true, keyProperty = "confirmId")
     int insertBySchoolAndContest(ContestConfirm confirm);
+
+    @Update("update biz_contest_confirm set college=#{college},phone=#{phone} where confirm_id=#{confirmId} and user_id=#{userId} and school_id=#{schoolId} and contest_id=#{contestId} and confirm_status='0'")
+    int updateContact(ContestConfirm entry);
 
     default int update(ContestConfirm confirm) {
         confirm.schoolId = SchoolContext.getSchoolId();

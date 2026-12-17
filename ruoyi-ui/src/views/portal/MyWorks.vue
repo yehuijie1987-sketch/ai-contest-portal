@@ -2,16 +2,17 @@
   <div class="my-works">
     <div class="page-head p-reveal">
       <div>
-        <p class="p-eyebrow">My Works · 我的作品</p>
-        <h1 class="p-display">我的参赛作品</h1>
+        <p class="p-eyebrow">My Works · 团队作品</p>
+        <h1 class="p-display">团队参赛作品</h1>
       </div>
-      <el-button type="primary" @click="$router.push('/portal/submit')">新建投稿</el-button>
+      <el-button v-if="canEdit && total < workMax" type="primary" @click="$router.push('/portal/submit')">新建投稿</el-button>
     </div>
 
     <el-table :data="rows" v-loading="loading" class="card-table p-reveal p-d1">
       <el-table-column label="作品名称" prop="projectName" min-width="180">
         <template slot-scope="s">
-          <router-link :to="'/portal/works/' + s.row.projectId" class="name-link">{{ s.row.projectName }}</router-link>
+          <span v-if="['draft','rejected'].includes(s.row.status)">{{ s.row.projectName }}</span>
+          <router-link v-else :to="'/portal/works/' + s.row.projectId" class="name-link">{{ s.row.projectName }}</router-link>
         </template>
       </el-table-column>
       <el-table-column label="赛道" prop="track" width="70" />
@@ -25,16 +26,16 @@
       <el-table-column label="操作" width="260">
         <template slot-scope="s">
           <el-button size="mini" @click="$router.push('/portal/submit?id=' + s.row.projectId)" :disabled="!editable(s.row)">编辑</el-button>
-          <el-button size="mini" type="primary" @click="doSubmit(s.row)" :disabled="!editable(s.row)">提交</el-button>
+          <el-button size="mini" type="primary" v-if="leader" @click="doSubmit(s.row)" :disabled="!editable(s.row)">提交</el-button>
           <el-button size="mini" @click="openMaterials(s.row)">材料</el-button>
-          <el-button size="mini" type="danger" @click="doDelete(s.row)" :disabled="s.row.status !== 'draft'">删除</el-button>
+          <el-button size="mini" type="danger" v-if="leader" @click="doDelete(s.row)" :disabled="s.row.status !== 'draft'">删除</el-button>
         </template>
       </el-table-column>
     </el-table>
     <pagination v-show="total > 0" :total="total" :page.sync="query.pageNum" :limit.sync="query.pageSize" @pagination="load" />
 
-    <el-dialog :title="'过程材料 - ' + (current.projectName || '')" :visible.sync="matVisible" width="640px">
-      <el-form :inline="true" @submit.native.prevent>
+    <el-dialog :title="'过程材料 - ' + (current.projectName || '')" :visible.sync="matVisible" width="min(640px,94vw)">
+      <el-form v-if="editable(current)" :inline="true" @submit.native.prevent>
         <el-form-item><el-input v-model="matForm.materialName" placeholder="材料名称" style="width: 180px" /></el-form-item>
         <el-form-item style="width: 100%"><contest-upload v-model="matForm.fileUrl" :max-size="500" tip="上传过程材料（≤500MB，分片直传可断点续传），或粘贴公开链接" /></el-form-item>
         <el-form-item><el-button type="primary" size="small" @click="addMat">添加</el-button></el-form-item>
@@ -44,7 +45,7 @@
         <el-table-column label="链接">
           <template slot-scope="s"><a :href="$safeUrl(s.row.fileUrl)" target="_blank">查看</a></template>
         </el-table-column>
-        <el-table-column label="操作" width="80">
+        <el-table-column v-if="editable(current)" label="操作" width="80">
           <template slot-scope="s"><el-button size="mini" type="text" @click="delMat(s.row)">删除</el-button></template>
         </el-table-column>
       </el-table>
@@ -53,7 +54,7 @@
 </template>
 
 <script>
-import { myWorks, submitProject, deleteProject, projectMaterials, addMaterial, removeMaterial } from '@/api/contest/portal'
+import { registrationInfo, myConfirm, myWorks, submitProject, deleteProject, projectMaterials, addMaterial, removeMaterial } from '@/api/contest/portal'
 import ContestUpload from '@/components/ContestUpload'
 
 export default {
@@ -61,13 +62,20 @@ export default {
   components: { ContestUpload },
   data() {
     return {
-      loading: false, rows: [], total: 0,
+      leader: false, canEdit: false, workMax: 0, loading: false, rows: [], total: 0,
       query: { pageNum: 1, pageSize: 10 },
       matVisible: false, current: {}, materials: [],
       matForm: { materialName: '', fileUrl: '' }
     }
   },
-  created() { this.load() },
+  async created() {
+    const [me, info] = await Promise.all([myConfirm(), registrationInfo()])
+    if (!me.data || me.data.confirmStatus !== '0') return this.$router.replace('/portal/registration')
+    this.leader = me.data.userId === me.data.leaderId
+    this.canEdit = this.leader || !!info.data.memberEdit
+    this.workMax = info.data.workMax
+    this.load()
+  },
   methods: {
     load() {
       this.loading = true
@@ -76,7 +84,7 @@ export default {
         this.total = res.total || 0
       }).finally(() => { this.loading = false })
     },
-    editable(row) { return row.status === 'draft' || row.status === 'rejected' },
+    editable(row) { return this.canEdit && ['draft', 'rejected'].includes(row.status) },
     statusText(s) {
       return { draft: '草稿', submitted: '已提交', reviewing: '评审中', shortlisted: '已入围', awarded: '获奖', rejected: '未入围' }[s] || s
     },

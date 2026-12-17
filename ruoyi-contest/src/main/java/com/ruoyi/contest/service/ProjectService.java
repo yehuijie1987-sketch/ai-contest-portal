@@ -6,6 +6,7 @@ import java.util.List;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.annotation.Isolation;
 import com.ruoyi.common.exception.ServiceException;
 import com.ruoyi.common.utils.SecurityUtils;
 import com.ruoyi.contest.domain.ContestConfirm;
@@ -22,6 +23,7 @@ import com.ruoyi.contest.review.mapper.ScoreRevisionMapper;
 /** 作品全生命周期：草稿→投稿→评审→公示 */
 @Service
 public class ProjectService {
+    @Autowired private TeamService teams;
 
     private static final String CODE_CHARS = "abcdefghjkmnpqrstuvwxyz23456789";
     private static final SecureRandom RANDOM = new SecureRandom();
@@ -57,6 +59,8 @@ public class ProjectService {
     public Project detail(Long id, Long viewerId) {
         Project p = projectMapper.selectById(id);
         if (p == null) throw new ServiceException("作品不存在");
+        if (viewerId == null && (!List.of("submitted","reviewing","shortlisted","awarded").contains(p.status) || !"1".equals(p.shelfStatus)))
+            throw new ServiceException("作品未公开");
         projectMapper.incrView(id);
         if (viewerId != null) p.favorited = favoriteMapper.exists(viewerId, id) > 0;
         return p;
@@ -65,6 +69,8 @@ public class ProjectService {
     public Project byShareCode(String code, Long viewerId) {
         Project p = projectMapper.selectByShareCode(code);
         if (p == null) throw new ServiceException("分享码无效");
+        if (viewerId == null && (!List.of("submitted","reviewing","shortlisted","awarded").contains(p.status) || !"1".equals(p.shelfStatus)))
+            throw new ServiceException("作品未公开");
         projectMapper.incrView(p.projectId);
         if (viewerId != null) p.favorited = favoriteMapper.exists(viewerId, p.projectId) > 0;
         return p;
@@ -74,7 +80,7 @@ public class ProjectService {
         return projectMapper.checkName(name, excludeId == null ? 0L : excludeId) == 0;
     }
 
-    @Transactional
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public Project create(Project p) {
         Long userId = SecurityUtils.getUserId();
         ContestConfirm confirm = contestService.requireConfirmed(userId);
@@ -84,7 +90,13 @@ public class ProjectService {
         checkSafeUrl(p.demoUrl, "演示地址");
         checkSafeUrl(p.coverUrl, "封面链接");
         checkSafeUrl(p.materialUrl, "作品链接");
-        p.userId = userId;
+        p.teamId = confirm.teamId;
+        p.userId = teams.lock(p.teamId);
+        teams.checkMember(p.teamId,userId);
+        checkEditor(p);
+        teams.checkCapacity(p.teamId);
+        confirm = contestService.requireConfirmed(p.userId);
+        p.revision = 0;
         p.leaderName = confirm.realName;
         p.leaderNo = confirm.studentNo;
         p.shareCode = genShareCode();
@@ -95,45 +107,54 @@ public class ProjectService {
         return p;
     }
 
-    @Transactional
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public void update(Project p) {
-        Project exist = requireOwned(p.projectId);
+        Project exist = forChange(p.projectId);
         if (!"draft".equals(exist.status) && !"rejected".equals(exist.status) && !isAdmin()) {
             throw new ServiceException("作品已提交，如需修改请联系管理员");
         }
+        checkEditor(exist);
+        if (p.revision == null) throw new ServiceException("请刷新后再编辑");
+        p.status = p.reviewSyncStatus = p.shelfStatus = null;
+        p.submitTime = p.reviewSyncTime = null;
+        p.voteCount = p.favoriteCount = null;
         if (p.projectName != null && !checkName(p.projectName, p.projectId)) throw new ServiceException("作品名称已存在");
         checkSafeUrl(p.demoUrl, "演示地址");
         checkSafeUrl(p.coverUrl, "封面链接");
         checkSafeUrl(p.materialUrl, "作品链接");
         p.updateBy = SecurityUtils.getUsername();
-        projectMapper.update(p);
+        if (projectMapper.update(p)==0) throw new ServiceException("作品已被他人修改，请刷新后再编辑");
         writeLog(p.projectId, "update", "修改作品信息");
     }
 
-    @Transactional
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public void submit(Long projectId) {
-        Project p = requireOwned(projectId);
+        Project p = forChange(projectId);
+        if (!isAdmin() && !p.userId.equals(SecurityUtils.getUserId())) throw new ServiceException("仅队长可提交或删除作品");
         if (!"draft".equals(p.status) && !"rejected".equals(p.status)) throw new ServiceException("当前状态不可提交");
         if (!contestService.stageActive("submit")) throw new ServiceException("当前不在投稿阶段");
         contestService.requireConfirmed(p.userId);
+        teams.ready(p.teamId);
         formConfigService.validate(p.track, p.formData);
         if (p.demoUrl == null || p.demoUrl.isBlank()) throw new ServiceException("请填写演示地址/作品链接");
         checkSafeUrl(p.demoUrl, "演示地址");
         Project upd = new Project();
         upd.projectId = projectId;
+        upd.revision = p.revision;
         upd.status = "submitted";
         upd.submitTime = new Date();
         upd.updateBy = SecurityUtils.getUsername();
-        projectMapper.update(upd);
+        if (projectMapper.update(upd)==0) throw new ServiceException("作品已变化，请重新确认");
         voteService.evictVotableCache(projectId); // 上架/提交后立即可投缓存按新状态重建
         writeLog(projectId, "submit", "提交作品");
         p.status = "submitted";
         reviewSyncService.sync(p);
     }
 
-    @Transactional
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public void delete(Long projectId) {
-        Project p = requireOwned(projectId);
+        Project p = forChange(projectId);
+        if (!isAdmin() && !p.userId.equals(SecurityUtils.getUserId())) throw new ServiceException("仅队长可提交或删除作品");
         if (!"draft".equals(p.status) && !isAdmin()) throw new ServiceException("仅草稿可删除");
         // 级联清理关联数据：投票（含Redis计数）/材料/收藏/评审评分与修订/日志；作品本身保留逻辑删除
         voteService.purgeProject(projectId);
@@ -157,18 +178,20 @@ public class ProjectService {
         }
     }
 
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public void addMaterial(ProjectMaterial m) {
-        requireOwned(m.projectId);
+        checkEditor(forChange(m.projectId));
         if (m.fileUrl == null || m.fileUrl.isBlank()) throw new ServiceException("请上传文件");
         checkSafeUrl(m.fileUrl, "材料链接");
         materialMapper.insert(m);
         writeLog(m.projectId, "material", "上传材料：" + m.materialName);
     }
 
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public void removeMaterial(Long materialId) {
         Long projectId = materialMapper.selectProjectId(materialId);
         if (projectId == null) throw new ServiceException("材料不存在");
-        requireOwned(projectId);
+        checkEditor(forChange(projectId));
         materialMapper.deleteById(materialId);
     }
 
@@ -204,10 +227,27 @@ public class ProjectService {
     }
 
     // ---- 内部 ----
-    private Project requireOwned(Long projectId) {
+    private Project forChange(Long id) {
+        Project p=requireOwned(id);
+        if (p.teamId==null && isAdmin()) return p;
+        Long leader=teams.lock(p.teamId);
+        if (!isAdmin()) teams.checkMember(p.teamId,SecurityUtils.getUserId());
+        // 锁等待期间队长、作品状态或版本可能变化。
+        Project current=projectMapper.lockProject(id,p.schoolId,p.contestId);
+        if (current==null || !leader.equals(current.userId)) throw new ServiceException("作品归属已变化，请刷新");
+        return current;
+    }
+
+    private void checkEditor(Project p) {
+        if (isAdmin()) return;
+        if (p.status != null && !"draft".equals(p.status) && !"rejected".equals(p.status)) throw new ServiceException("仅能编辑草稿或退回作品");
+        if (teams.rules().edit()==0 && !SecurityUtils.getUserId().equals(p.userId)) throw new ServiceException("仅队长可编辑");
+    }
+
+    public Project requireOwned(Long projectId) {
         Project p = projectMapper.selectById(projectId);
         if (p == null) throw new ServiceException("作品不存在");
-        if (!p.userId.equals(SecurityUtils.getUserId()) && !isAdmin()) throw new ServiceException("无权操作他人作品");
+        if (!isAdmin() && !contestService.requireConfirmed(SecurityUtils.getUserId()).teamId.equals(p.teamId)) throw new ServiceException("无权操作他人作品");
         return p;
     }
 

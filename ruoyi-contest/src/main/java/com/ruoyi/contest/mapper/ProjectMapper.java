@@ -8,7 +8,7 @@ import com.ruoyi.contest.tenant.SchoolContext;
 
 public interface ProjectMapper {
 
-    String COLS = "school_id, contest_id, project_id, project_name, share_code, user_id, leader_name, leader_no, team_members, track, direction, teacher_name, " +
+    String COLS = "team_id,revision,school_id, contest_id, project_id, project_name, share_code, user_id, leader_name, leader_no, team_members, track, direction, teacher_name, " +
             "summary, cover_url, demo_url, material_url, form_data, status, vote_count, favorite_count, view_count, shelf_status, " +
             "submit_time, review_sync_status, review_sync_time, review_group_id, review_status, dq_reason, final_score, del_flag, create_by, create_time, update_by, update_time, remark";
 
@@ -22,6 +22,7 @@ public interface ProjectMapper {
             "<if test='query.keyword != null and query.keyword != \"\"'> and (project_name like concat('%', #{query.keyword}, '%') or leader_name like concat('%', #{query.keyword}, '%'))</if> " +
             "<if test='query.track != null and query.track != \"\"'> and track = #{query.track}</if> " +
             "<if test='query.status != null and query.status != \"\"'> and status = #{query.status}</if> " +
+            "<if test='query.teamId != null'> and team_id = #{query.teamId}</if> " +
             "<if test='query.userId != null'> and user_id = #{query.userId}</if> " +
             "<if test='query.teacherName != null and query.teacherName != \"\"'> and teacher_name = #{query.teacherName}</if> " +
             "<if test='query.shelfStatus != null and query.shelfStatus != \"\"'> and shelf_status = #{query.shelfStatus}</if> " +
@@ -29,6 +30,9 @@ public interface ProjectMapper {
             "order by <choose><when test='query.orderByVote != null and query.orderByVote'>vote_count desc, project_id desc</when><otherwise>project_id desc</otherwise></choose>" +
             "</script>")
     List<Project> selectListBySchool(@Param("query") Project query, @Param("schoolId") Long schoolId, @Param("contestId") Long contestId);
+
+    @Select("select " + COLS + " from biz_project where project_id=#{id} and school_id=#{schoolId} and contest_id=#{contestId} and del_flag='0' for update")
+    Project lockProject(@Param("id") Long id, @Param("schoolId") Long schoolId, @Param("contestId") Long contestId);
 
     default Project selectById(Long id) {
         return selectByIdBySchool(id, SchoolContext.getSchoolId(), SchoolContext.getContestId());
@@ -57,9 +61,9 @@ public interface ProjectMapper {
         return insertBySchool(project, project.schoolId, project.contestId);
     }
 
-    @Insert("insert into biz_project (school_id, contest_id, project_name, share_code, user_id, leader_name, leader_no, team_members, track, direction, teacher_name, " +
+    @Insert("insert into biz_project (team_id,school_id, contest_id, project_name, share_code, user_id, leader_name, leader_no, team_members, track, direction, teacher_name, " +
             "summary, cover_url, demo_url, material_url, form_data, status, create_by, create_time, remark) " +
-            "values (#{schoolId}, #{contestId}, #{project.projectName}, #{project.shareCode}, #{project.userId}, #{project.leaderName}, #{project.leaderNo}, #{project.teamMembers}, #{project.track}, #{project.direction}, #{project.teacherName}, " +
+            "values (#{project.teamId},#{schoolId}, #{contestId}, #{project.projectName}, #{project.shareCode}, #{project.userId}, #{project.leaderName}, #{project.leaderNo}, #{project.teamMembers}, #{project.track}, #{project.direction}, #{project.teacherName}, " +
             "#{project.summary}, #{project.coverUrl}, #{project.demoUrl}, #{project.materialUrl}, #{project.formData}, #{project.status}, #{project.createBy}, sysdate(), #{project.remark})")
     @Options(useGeneratedKeys = true, keyProperty = "project.projectId")
     int insertBySchool(@Param("project") Project project, @Param("schoolId") Long schoolId, @Param("contestId") Long contestId);
@@ -90,8 +94,8 @@ public interface ProjectMapper {
             "<if test='project.voteCount != null'>vote_count = #{project.voteCount},</if>" +
             "<if test='project.favoriteCount != null'>favorite_count = #{project.favoriteCount},</if>" +
             "<if test='project.remark != null'>remark = #{project.remark},</if>" +
-            "update_by = #{project.updateBy}, update_time = sysdate()" +
-            "</set> where project_id = #{project.projectId} and school_id = #{schoolId} and contest_id = #{contestId}</script>")
+            "revision=revision+1, update_by = #{project.updateBy}, update_time = sysdate()" +
+            "</set> where project_id = #{project.projectId} and school_id = #{schoolId} and contest_id = #{contestId} and del_flag='0' <if test='project.revision != null'>and revision=#{project.revision}</if></script>")
     int updateBySchool(@Param("project") Project project, @Param("schoolId") Long schoolId, @Param("contestId") Long contestId);
 
     default int softDelete(Long id) {

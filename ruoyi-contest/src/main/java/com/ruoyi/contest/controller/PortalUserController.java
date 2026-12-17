@@ -35,6 +35,28 @@ public class PortalUserController extends BaseController {
     @Autowired
     private PodcastService podcastService;
 
+    @Autowired private com.ruoyi.contest.service.TeamService teams;
+
+    @PutMapping("/team/contact")
+    public AjaxResult contact(@RequestBody ContestConfirm input) {
+        contestService.contact(input);
+        return success();
+    }
+
+    @PostMapping("/team/preview")
+    public AjaxResult preview(@RequestBody ContestConfirm input) {
+        return success((Object)teams.invitedTeam(input.invite));
+    }
+
+    @GetMapping("/team")
+    public AjaxResult team() { return success(teams.mine()); }
+
+    @PostMapping("/team/{action}")
+    public AjaxResult change(@PathVariable String action, @RequestBody ContestConfirm input) {
+        contestService.changeTeam(action,input);
+        return success();
+    }
+
     // ---- 参赛确认 ----
     @GetMapping("/confirm")
     public AjaxResult myConfirm() {
@@ -55,17 +77,15 @@ public class PortalUserController extends BaseController {
     // ---- 我的作品 ----
     @GetMapping("/my-works")
     public TableDataInfo myWorks(Project query) {
-        query.userId = SecurityUtils.getUserId();
+        query.userId = null;
+        query.teamId = contestService.requireConfirmed(SecurityUtils.getUserId()).teamId;
         startPage();
         return getDataTable(projectService.list(query));
     }
 
     @GetMapping("/project/{id}")
     public AjaxResult myProject(@PathVariable Long id) {
-        Project p = projectService.detail(id, SecurityUtils.getUserId());
-        if (!p.userId.equals(SecurityUtils.getUserId()) && !SecurityUtils.getLoginUser().getUser().isAdmin()) {
-            return error("无权查看他人作品管理信息");
-        }
+        Project p = projectService.requireOwned(id);
         Map<String, Object> data = new HashMap<>();
         data.put("project", p);
         data.put("materials", projectService.materials(id));
@@ -104,6 +124,7 @@ public class PortalUserController extends BaseController {
     // ---- 过程材料 ----
     @GetMapping("/materials/{projectId}")
     public AjaxResult materials(@PathVariable Long projectId) {
+        projectService.requireOwned(projectId);
         return success(projectService.materials(projectId));
     }
 

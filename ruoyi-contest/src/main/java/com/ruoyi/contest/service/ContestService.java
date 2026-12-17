@@ -24,6 +24,7 @@ import com.ruoyi.contest.mapper.ProjectMapper;
 /** 赛程 + 参赛确认 + 门户首页聚合 */
 @Service
 public class ContestService {
+    @Autowired private TeamService teams;
 
     @Autowired
     private ContestStageMapper stageMapper;
@@ -114,7 +115,7 @@ public class ContestService {
         if (form.phone != null && form.phone.length() > 20) throw new ServiceException("手机号最多20位");
     }
 
-    @Transactional
+    @Transactional(isolation=org.springframework.transaction.annotation.Isolation.READ_COMMITTED)
     public ContestConfirm confirm(ContestConfirm form) {
         Long userId = SecurityUtils.getUserId();
         if (!stageActive("register")) throw new ServiceException("当前不在报名确认阶段");
@@ -126,31 +127,36 @@ public class ContestService {
         if (sameNo != null && !sameNo.userId.equals(userId)) throw new ServiceException("该学号已确认参赛，请勿重复报名");
         ContestConfirm exist = confirmMapper.selectByUserId(userId);
         form.userId = userId;
-        if (exist == null) {
-            form.source = "self";
-            try {
-                confirmMapper.insert(form);
-            } catch (DuplicateKeyException e) {
-                throw new ServiceException("账号或学号已报名，请刷新后查看");
-            }
-        } else {
-            if ("1".equals(exist.confirmStatus)) throw new ServiceException("已退赛，如需重新参赛请联系管理员");
-            if ("import".equals(exist.source)) throw new ServiceException("导入名单由管理员维护");
-            form.quitTime = null;
-            form.confirmStatus = "0";
-            form.confirmTime = exist.confirmTime != null ? exist.confirmTime : new Date();
-            confirmMapper.update(form);
+        if (exist != null) throw new ServiceException("该账号已有报名或退赛记录");
+        form.source = "self";
+        form.teamId = form.invite == null || form.invite.isBlank() ? teams.create(form.teamName,userId) : teams.accept(form);
+        try {
+            confirmMapper.insert(form);
+        } catch (DuplicateKeyException e) {
+            throw new ServiceException("账号或学号已报名，请刷新后查看");
         }
         return confirmMapper.selectByUserId(userId);
     }
 
+    @Transactional
+    public void contact(ContestConfirm form) {
+        ContestConfirm current=requireConfirmed(SecurityUtils.getUserId());
+        if (!"self".equals(current.source) || !Boolean.TRUE.equals(registrationInfo().get("open")))
+            throw new ServiceException("当前无法自行变更报名资料");
+        current.phone=form.phone;
+        current.college=form.college;
+        validateEntry(current);
+        confirmMapper.updateContact(current);
+    }
+
+    public void changeTeam(String action, ContestConfirm input) {
+        ContestConfirm c=requireConfirmed(SecurityUtils.getUserId());
+        if (!Boolean.TRUE.equals(registrationInfo().get("open"))) throw new ServiceException("当前未开放自主报名，请联系管理员");
+        teams.change(c.teamId,action,input,false);
+    }
+
     public void quit() {
-        Long userId = SecurityUtils.getUserId();
-        ContestConfirm exist = confirmMapper.selectByUserId(userId);
-        if (exist == null) throw new ServiceException("尚未确认参赛");
-        exist.confirmStatus = "1";
-        exist.quitTime = new Date();
-        confirmMapper.update(exist);
+        changeTeam("quit",new ContestConfirm());
     }
 
     /** 投稿前置校验：必须已确认参赛 */

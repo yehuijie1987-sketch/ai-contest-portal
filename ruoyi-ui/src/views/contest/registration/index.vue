@@ -15,16 +15,39 @@
         </el-radio-group>
         <el-button v-hasPermi="['contest:registration:edit']" type="primary" :disabled="mode === info.mode || busy" @click="saveMode">保存方式</el-button>
       </div>
-      <p>{{ info.mode === 'import' ? '学生仅能查看名单中的报名结果。' : info.open ? '自主报名已开放，学生确认后即生效。' : '自主报名未开放，请在赛程管理中设置报名确认时段。' }}
+      <p>{{ info.mode === 'import' ? '学生仅能查看名单中的报名结果。' : info.open ? '自主报名已开放，成员通过专属邀请链接加入。' : '自主报名未开放，请在赛程管理中设置报名确认时段。' }}
         切换方式保留已有报名记录。</p>
       <div class="bar counts">
-        <span>累计报名 <b>{{ info.total }}</b></span><span>有效报名 <b>{{ info.active }}</b></span>
+        <span>在赛团队 <b>{{ info.teams }}</b> 支</span><span>累计报名 <b>{{ info.total }}</b></span><span>在队人数 <b>{{ info.active }}</b></span>
         <span>自主报名 {{ info.total - info.imported }}</span><span>名单导入 {{ info.imported }}</span>
         <span>已退赛 {{ info.total - info.active }}</span>
       </div>
     </el-card>
+      <div v-hasPermi="['contest:registration:edit']" class="bar tools">
+        每队 <el-input-number v-model="rules.min" :min="1" :max="50" size="mini" /> 至
+        <el-input-number v-model="rules.max" :min="1" :max="50" size="mini" /> 人
+        作品上限 <el-input-number v-model="rules.works" :min="1" :max="50" size="mini" />
+        <el-checkbox v-model="rules.edit" :true-label="1" :false-label="0">队员可编辑草稿</el-checkbox>
+        <el-button @click="saveRules">保存团队规则</el-button>
+      </div>
+      <el-tabs v-model="tab" @tab-click="resetTab">
+        <el-tab-pane label="团队管理" name="teams" />
+        <el-tab-pane label="成员管理" name="list" />
+        <el-tab-pane label="导入管理" name="import" />
+      </el-tabs>
+    <el-collapse v-if="tab === 'import'">
+      <el-collapse-item title="最近 20 次导入记录">
+        <el-table :data="history">
+          <el-table-column label="时间" prop="importTime" />
+          <el-table-column label="操作人" prop="operatorName" />
+          <el-table-column label="成功人数" prop="imported" />
+          <el-table-column label="新建账号" prop="created" />
+          <el-table-column label="失败组数" prop="failed" />
+        </el-table>
+      </el-collapse-item>
+    </el-collapse>
     <div class="bar tools">
-      <el-input v-model.trim="query.keyword" placeholder="姓名、学号、登录账号或学院" clearable @clear="search" @keyup.enter.native="search" />
+      <el-input v-model.trim="query.keyword"  :placeholder="tab === 'teams' ? '团队名称或队长' : '团队、姓名、学号或账号'" clearable @clear="search" @keyup.enter.native="search" />
       <el-select v-model="query.source" clearable placeholder="报名来源" @change="search">
         <el-option label="自主报名" value="self" /><el-option label="名单导入" value="import" />
       </el-select>
@@ -36,7 +59,27 @@
         :disabled="!info.mode || info.mode === 'self' || busy" @click="openImport">导入名单</el-button>
       <el-button v-hasPermi="['contest:registration:export']" icon="el-icon-download" @click="exportRows">导出名单</el-button>
     </div>
-    <el-table v-loading="loading" :data="rows" empty-text="暂无匹配的报名记录">
+    <el-table v-if="tab === 'teams'" key="teams" v-loading="loading" :data="rows">
+      <el-table-column label="团队名称" prop="teamName" min-width="140" />
+      <el-table-column label="队长" prop="leader" />
+      <el-table-column label="在册人数" prop="size" />
+      <el-table-column label="待确认"><template slot-scope="s">{{ s.row.pending }}
+        <el-button v-if="s.row.pending" v-hasPermi="['contest:registration:edit']" type="text" @click="manage(s.row,'clear','取消全部邀请')">清理</el-button>
+      </template></el-table-column>
+      <el-table-column label="作品数" prop="works" />
+      <el-table-column label="报名状态"><template slot-scope="s">{{ s.row.status === '1' ? '已退赛' : s.row.pending || s.row.size < info.teamMin || s.row.size > info.teamMax ? '待组队完成' : '已报名' }}</template></el-table-column>
+      <el-table-column label="操作" min-width="205"><template slot-scope="s">
+        <el-button type="text" @click="members(s.row)">成员</el-button>
+        <el-button v-if="s.row.status === '0' && info.mode !== 'self'" v-hasPermi="['contest:registration:import']" type="text" @click="extra = { ...s.row, realName: '', studentNo: '', userName: '' }; adding=true">补录</el-button>　
+        <span v-if="s.row.status === '0'" v-hasPermi="['contest:registration:edit']">
+          <el-button type="text" @click="manage(s.row,'rename','修改队名')">改名</el-button>
+          <el-button type="text" @click="manage(s.row,'quit','整队退赛')">退赛</el-button>
+        </span>
+      </template></el-table-column>
+    </el-table>
+    <el-table v-else key="members" v-loading="loading" :data="rows" empty-text="暂无匹配的报名记录">
+      <el-table-column label="团队名称" prop="teamName" min-width="140" />
+      <el-table-column label="角色" width="78"><template slot-scope="s">{{ s.row.leaderId === s.row.userId ? '队长' : '队员' }}</template></el-table-column>
       <el-table-column label="姓名" prop="realName" min-width="105" />
       <el-table-column label="学号 / 工号" prop="studentNo" min-width="125" />
       <el-table-column label="登录账号" prop="userName" min-width="140" />
@@ -44,24 +87,39 @@
       <el-table-column label="手机号" prop="phone" min-width="120" />
       <el-table-column label="来源" width="96"><template slot-scope="s">{{ s.row.source === 'import' ? '名单导入' : '自主报名' }}</template></el-table-column>
       <el-table-column label="状态" width="88"><template slot-scope="s"><el-tag :type="s.row.confirmStatus === '0' ? 'success' : 'info'">{{ s.row.confirmStatus === '0' ? '已报名' : '已退赛' }}</el-tag></template></el-table-column>
+      <el-table-column label="调整" width="135"><template slot-scope="s">
+        <span v-if="s.row.userId !== s.row.leaderId && s.row.confirmStatus === '0'" v-hasPermi="['contest:registration:edit']">
+          <el-button type="text" @click="manage(s.row,'transfer','设为队长')">设为队长</el-button>
+          <el-button type="text" @click="manage(s.row,'remove','移除队员')">移除</el-button>
+        </span>
+      </template></el-table-column>
       <el-table-column label="报名时间" prop="confirmTime" width="170" />
     </el-table>
     <pagination v-show="total > 0" :total="total" :page.sync="query.pageNum" :limit.sync="query.pageSize" @pagination="list" />
+    <el-dialog :visible.sync="adding" :title="'补录队员 · ' + extra.teamName" width="min(460px,94vw)" append-to-body>
+      <el-form label-position="top">
+        <el-form-item label="姓名" required><el-input v-model.trim="extra.realName" maxlength="64" /></el-form-item>
+        <el-form-item label="学号 / 工号" required><el-input v-model.trim="extra.studentNo" maxlength="32" /></el-form-item>
+        <el-form-item label="登录账号"><el-input v-model.trim="extra.userName" placeholder="已有账号准确填写，新建时留空" /></el-form-item>
+      </el-form>
+      <el-button type="primary" :loading="busy" @click="supplement">确认补录</el-button>
+    </el-dialog>
     <el-dialog :visible.sync="visible" title="导入报名名单" width="min(600px,94vw)" append-to-body :show-close="!busy" :close-on-click-modal="false" :close-on-press-escape="!busy">
       <strong>{{ info.schoolName }} · {{ info.contestName }}</strong>
-      <p>姓名和学号必填。已有学生请填写准确的登录账号，新学生留空自动建号。导入成功即完成报名，不受自主报名时段限制。</p>
-      <p>每批最多 1,000 行、5 MB。重复及错误行会跳过，不覆盖已有记录。请导出名单核对新账号，初始密码按平台设置分发。</p>
+      <p>每人一行，队名可向下留空，每队一名组长（是 / 否）。已有学生请填写准确的登录账号，新学生留空自动建号。导入成功即完成报名，不受自主报名时段限制。</p>
+      <p>每批最多 1,000 行、5 MB。任一成员错误会跳过整队，不覆盖已有记录。请导出名单核对新账号，初始密码按平台设置分发。</p>
       <el-button type="text" icon="el-icon-download" @click="download('contest/registration/template', {}, '报名导入模板.xlsx')">下载 Excel 模板</el-button>
       <input v-if="visible" type="file" accept=".xlsx,.xls" :disabled="busy" @change="choose" />
       <div v-if="result">
-        <p>成功 {{ result.imported }} 人，其中新建账号 {{ result.created }} 个，失败 {{ result.errors.length }} 行。</p>
+        <strong>{{ preview ? '预检结果 · 尚未写入，确认后仅导入通过的队伍' : '实际导入结果' }}</strong>
+        <p>成功 {{ result.teams == null ? "" : result.teams + " 队，" }}{{ result.imported }} 人，其中新建账号 {{ result.created }} 个，失败 {{ result.errors.length }} 组。</p>
         <el-table v-if="result.errors.length" :data="result.errors" max-height="220">
           <el-table-column prop="row" label="行号" width="70" /><el-table-column prop="reason" label="失败原因" />
         </el-table>
       </div>
       <div slot="footer">
         <el-button :disabled="busy" @click="visible=false">关闭</el-button>
-        <el-button type="primary" :disabled="!file || !!result" :loading="busy" @click="upload">确认导入</el-button>
+        <el-button type="primary" :disabled="!file || (!!result && (!preview || !result.imported))" :loading="busy" @click="upload">{{ preview ? '确认导入' : '预检名单' }}</el-button>
       </div>
     </el-dialog>
   </div>
@@ -75,7 +133,7 @@ export default {
   name: 'Registration',
   data() {
     return {
-      info: {}, mode: '', busy: false, visible: false, file: null, result: null,
+      tab: 'teams', adding: false, extra: {}, rules: {}, history: [], preview: false, info: {}, mode: '', busy: false, visible: false, file: null, result: null,
       modes: [{ label: '自主报名', value: 'self' }, { label: '仅名单导入', value: 'import' }, { label: '两者并用', value: 'both' }],
       rows: [], total: 0, loading: false,
       query: { pageNum: 1, pageSize: 20, keyword: '', source: '', status: '' }
@@ -88,7 +146,45 @@ export default {
     async summary() {
       const response = await request({ url: root + '/summary' })
       this.info = response.data
+      this.rules = { min: this.info.teamMin, max: this.info.teamMax, works: this.info.workMax, edit: this.info.memberEdit }
       this.mode = this.info.mode
+    },
+    async saveRules() {
+      await request({ url: root + '/rules', method: 'put', data: this.rules })
+      await this.summary()
+      this.$message.success('团队规则已保存')
+    },
+    async loadHistory() {
+      this.history = (await request({ url: root + '/history' })).data
+    },
+    resetTab() {
+      if (this.tab === 'import') this.loadHistory()
+      this.query.keyword = ''
+      this.query.source = this.tab === 'import' ? 'import' : ''
+      this.query.status = ''
+      this.search()
+    },
+    members(row) {
+      this.tab = 'list'
+      this.query.keyword = row.teamName
+      this.search()
+    },
+    async supplement() {
+      this.busy = true
+      try {
+        const { teamId, realName, studentNo, userName } = this.extra
+        await request({ url: root + '/supplement/' + teamId, method: 'post', data: { realName, studentNo, userName } })
+        this.adding = false
+        await Promise.all([this.list(), this.summary()])
+        this.$message.success('已补录，请在成员管理核对登录账号')
+      } finally { this.busy = false }
+    },
+    async manage(row, action, label) {
+      const data = { userId: row.userId }
+      if (action === 'rename') data.teamName = (await this.$prompt('团队名称', label, { inputValue: row.teamName })).value
+      else await this.$confirm(row.teamName + ' ' + (row.realName || '') + ' · 确定' + label + '？', '团队变更')
+      await request({ url: root + '/team/' + row.teamId + '/' + action, method: 'post', data })
+      await Promise.all([this.summary(), this.list()])
     },
     async saveMode() {
       this.busy = true
@@ -102,22 +198,25 @@ export default {
     async list() {
       this.loading = true
       try {
-        const response = await request({ url: root + '/list', params: { ...this.query } })
+        const response = await request({ url: root + (this.tab === 'teams' ? '/teams' : '/list'), params: { ...this.query } })
         this.rows = response.rows
         this.total = response.total
       } finally { this.loading = false }
     },
-    openImport() { this.file = null; this.result = null; this.visible = true },
-    choose(e) { this.file = e.target.files[0]; this.result = null },
+    openImport() { this.file = null; this.preview = false; this.result = null; this.visible = true },
+    choose(e) { this.file = e.target.files[0]; this.preview = false; this.result = null },
     async upload() {
       const data = new FormData()
       data.append('file', this.file)
       this.busy = true
       try {
-        const response = await request({ url: root + '/import', method: 'post', data, timeout: 300000,
+        const response = await request({ url: root + (this.preview ? '/import' : '/preview'), method: 'post', data, timeout: 300000,
           headers: { 'Content-Type': 'multipart/form-data', repeatSubmit: false } })
         this.result = response.data
-        this.query = { pageNum: 1, pageSize: 20, keyword: '', source: '', status: '' }
+        this.preview = !this.preview
+        if (this.preview) return
+        if (this.tab === 'import') this.loadHistory()
+        this.query = { pageNum: 1, pageSize: 20, keyword: '', source: this.tab === 'import' ? 'import' : '', status: '' }
         await Promise.all([this.list(), this.summary()])
       } finally { this.busy = false }
     },
@@ -137,7 +236,7 @@ export default {
 .counts { margin-bottom: 0; gap: 24px; }
 .counts b { font-size: 22px; color: var(--ink); }
 .tools { margin-top: 22px; }
-.tools .el-input { width: 240px; }
+.tools > .el-input { width: 240px; }
 .tools .el-select { width: 122px; }
 .tools .el-button { margin-left: 0; }
 .registration ::v-deep .el-radio-button:not(.is-active) .el-radio-button__inner { background: var(--card-2); color: var(--text-1); }

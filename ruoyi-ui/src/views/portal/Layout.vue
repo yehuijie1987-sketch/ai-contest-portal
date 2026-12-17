@@ -17,8 +17,8 @@
         </nav>
         <div class="nav-user">
           <template v-if="loggedIn">
-            <router-link to="/portal/registration" class="nav-link-plain">赛事报名</router-link>
-            <router-link to="/portal/my-works" class="nav-link-plain">我的作品</router-link>
+            <router-link to="/portal/registration" class="nav-link-plain">我的团队</router-link>
+            <router-link to="/portal/my-works" class="nav-link-plain">团队作品</router-link>
             <router-link to="/portal/my-info" class="nav-link-plain">{{ nickName }}</router-link>
             <router-link to="/portal/submit" class="p-btn p-btn-sm">我要投稿</router-link>
             <a href="javascript:;" class="nav-exit" @click="logout">退出</a>

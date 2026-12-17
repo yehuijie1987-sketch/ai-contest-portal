@@ -6,6 +6,10 @@ import java.util.Date;
 public class ContestConfirm {
     public Long schoolId;
     public Long contestId;
+    public Long teamId;
+    public String teamName;
+    public Long leaderId;
+    public String invite;
     public Long confirmId;
     public String userName;
     public String source;
