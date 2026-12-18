@@ -1,6 +1,6 @@
 <template>
   <section v-loading="loading" class="registration">
-    <p class="p-eyebrow">{{ info.schoolName }} · {{ info.contestName }}</p>
+    <p class="p-eyebrow">{{ info.contestName }}</p>
     <h1 class="p-display">{{ active ? entry.teamName : '团队报名' }}</h1>
     <template v-if="active && team.members">
       <div class="p-card overview">

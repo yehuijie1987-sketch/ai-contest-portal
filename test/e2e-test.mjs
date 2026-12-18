@@ -1,4 +1,4 @@
-// 河北农大AI大赛门户 全链路用例测试
+// 高校 AI 创新大赛门户 全链路用例测试
 // 用法: node test/e2e-test.mjs [baseUrl]
 const BASE = process.argv[2] || 'http://localhost:8080'
 let passed = 0, failed = 0

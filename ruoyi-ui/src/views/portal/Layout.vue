@@ -4,7 +4,7 @@
       <div class="nav-inner">
         <router-link to="/portal/home" class="brand">
           <img src="/contest-mark.svg" class="brand-logo" alt="" />
-          <span class="brand-text">{{ event.schoolName || '高校' }}<small>AI 大赛</small></span>
+          <span class="brand-text">高校 AI 创新大赛</span>
         </router-link>
         <nav class="nav-links">
           <router-link to="/portal/home">首页</router-link>
@@ -34,7 +34,7 @@
     <footer class="portal-footer">
       <div class="footer-inner">
         <img src="/contest-mark.svg" class="footer-logo" alt="" />
-        <p>{{ event.schoolName }} · {{ event.contestName }}</p>
+        <p>{{ event.contestName }}</p>
         <router-link to="/" class="admin-entry">管理入口</router-link>
       </div>
     </footer>
@@ -84,7 +84,6 @@ export default {
 .brand-logo { width: 42px; height: 42px; border-radius: 10px; object-fit: cover;  }
 .footer-logo { width: 26px; height: 26px; border-radius: 6px; object-fit: cover; opacity: .85; }
 .brand-text { font-family: var(--font-display); font-weight: 900; font-size: 20px; color: var(--text-1); line-height: 1.1; display: flex; flex-direction: column; }
-.brand-text small { font-family: var(--font-arcade); font-size: 12px; font-weight: 400; letter-spacing: .18em; color: var(--neon-cyan); }
 .nav-links { display: flex; gap: 16px; flex: 1; white-space: nowrap; }
 .nav-links a { position: relative; color: var(--text-2); text-decoration: none; font-family: var(--font-mono); font-size: 14px; padding: 8px 0; transition: color var(--dur-fast) var(--ease); }
 .nav-links a::after { content: ""; position: absolute; left: 0; bottom: 0; width: 100%; height: 2px; background: var(--neon-cyan); box-shadow: var(--glow-cyan); transform: scaleX(0); transform-origin: left; transition: transform var(--dur) var(--ease); }

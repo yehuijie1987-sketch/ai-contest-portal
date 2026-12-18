@@ -1,5 +1,5 @@
 <template>
-  <svg :width="size" :height="size" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg" class="tian-logo" aria-label="河北农大AI大赛">
+  <svg :width="size" :height="size" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg" class="tian-logo" aria-label="高校 AI 创新大赛">
     <!-- 田字格：外框 + 阡陌十字，细线墨蓝 -->
     <rect x="4" y="4" width="40" height="40" rx="3" :stroke="color" stroke-width="2.4" />
     <path d="M24 4V44M4 24H44" :stroke="color" stroke-width="2.4" />

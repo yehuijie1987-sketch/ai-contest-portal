@@ -3,7 +3,7 @@
     <div class="bar">
       <h2>报名管理</h2>
       <el-select v-if="info.events" :value="eventKey(info)" filterable @change="switchEvent">
-        <el-option v-for="e in info.events" :key="eventKey(e)" :label="e.schoolName + ' · ' + e.contestName" :value="eventKey(e)" />
+        <el-option v-for="e in info.events" :key="eventKey(e)" :label="e.schoolCode + ' · ' + e.contestName" :value="eventKey(e)" />
       </el-select>
       <a v-if="info.mode" :href="'/portal/registration?' + eventKey(info)" target="_blank" rel="noopener">打开学生报名页 ↗</a>
     </div>
@@ -105,7 +105,7 @@
       <el-button type="primary" :loading="busy" @click="supplement">确认补录</el-button>
     </el-dialog>
     <el-dialog :visible.sync="visible" title="导入报名名单" width="min(600px,94vw)" append-to-body :show-close="!busy" :close-on-click-modal="false" :close-on-press-escape="!busy">
-      <strong>{{ info.schoolName }} · {{ info.contestName }}</strong>
+      <strong>{{ info.schoolCode }} · {{ info.contestName }}</strong>
       <p>每人一行，队名可向下留空，每队一名组长（是 / 否）。已有学生请填写准确的登录账号，新学生留空自动建号。导入成功即完成报名，不受自主报名时段限制。</p>
       <p>每批最多 1,000 行、5 MB。任一成员错误会跳过整队，不覆盖已有记录。请导出名单核对新账号，初始密码按平台设置分发。</p>
       <el-button type="text" icon="el-icon-download" @click="download('contest/registration/template', {}, '报名导入模板.xlsx')">下载 Excel 模板</el-button>

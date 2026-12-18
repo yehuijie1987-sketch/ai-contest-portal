@@ -52,7 +52,7 @@
     <!-- 导入对话框 -->
     <el-dialog title="导入专家" :visible.sync="importVisible" width="640px" append-to-body>
       <el-alert type="warning" :closable="false" style="margin-bottom:12px">每行一个专家，格式：姓名,类别(校内/校外),单位。类别可省略默认校内。</el-alert>
-      <el-input type="textarea" :rows="10" v-model="importText" placeholder="张三,校内,信息学院&#10;李四,校外,河北师范大学&#10;王五" />
+      <el-input type="textarea" :rows="10" v-model="importText" placeholder="张三,校内,信息学院&#10;李四,校外,校外单位&#10;王五" />
       <div slot="footer">
         <el-button @click="importVisible=false">取消</el-button>
         <el-button type="primary" :loading="importing" @click="doImport">导入</el-button>

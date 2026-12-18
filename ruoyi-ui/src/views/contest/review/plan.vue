@@ -3,7 +3,7 @@
     <div class="row head">
       <h2>评审方案管理</h2>
       <el-select v-if="lib.events" :value="eventKey(lib)" filterable @change="switchEvent">
-        <el-option v-for="e in lib.events" :key="eventKey(e)" :value="eventKey(e)" :label="e.schoolName+' · '+e.contestName" />
+        <el-option v-for="e in lib.events" :key="eventKey(e)" :value="eventKey(e)" :label="e.schoolCode+' · '+e.contestName" />
       </el-select>
       <el-button @click="addTrack">＋ 新增赛道</el-button>
     </div>

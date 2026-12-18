@@ -9,7 +9,7 @@
 |---|---|---|---|
 | 1 | 认证协议 | CAS 还是 OAuth2/OIDC？（高校多为 CAS） | — |
 | 2 | 认证中心地址 | 如 https://sso.hebau.edu.cn（CAS）或授权服务器基址 | — |
-| 3 | 应用注册凭证 | 在学校认证中心注册本应用，获取 appId/clientId 与 clientSecret | 应用名称「河北农大AI大赛门户」 |
+| 3 | 应用注册凭证 | 在学校认证中心注册本应用，获取 appId/clientId 与 clientSecret | 应用名称「高校 AI 创新大赛门户」 |
 | 4 | 回调地址白名单 | 把本系统回调 URL 加入学校允许列表 | **https://<我方域名>/sso/callback** |
 | 5 | 端点路径 | CAS：login / serviceValidate 路径；OAuth2：authorize / token / userinfo 路径 | — |
 | 6 | 用户属性字段 | 返回报文里 学号/工号、姓名、学院 对应的字段名 | 需要：学号(唯一)、姓名、学院 |

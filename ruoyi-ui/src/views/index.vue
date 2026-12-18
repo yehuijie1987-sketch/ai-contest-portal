@@ -3,7 +3,7 @@
     <div class="dash-hero">
       <div>
         <p class="dash-eyebrow">CONTEST CONSOLE · 2026</p>
-        <h1 class="dash-title">河北农大 AI 大赛 · 管理工作台</h1>
+        <h1 class="dash-title">高校 AI 创新大赛 · 管理工作台</h1>
         <p class="dash-sub">赛程、作品、投票、评审、公示，一站式管理。</p>
       </div>
       <div class="dash-live"><span class="dot"></span>系统运行中</div>

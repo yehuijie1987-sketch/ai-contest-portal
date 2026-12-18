@@ -24,8 +24,8 @@ async function main() {
     { name: '评审甲' + suffix, category: '校内', unit: '信息学院' },
     { name: '评审乙' + suffix, category: '校内', unit: '农学院' },
     { name: '评审丙' + suffix, category: '校内', unit: '理学院' },
-    { name: '评审丁' + suffix, category: '校外', unit: '河北师大' },
-    { name: '评审戊' + suffix, category: '校外', unit: '河北科大' },
+    { name: '评审丁' + suffix, category: '校外', unit: '校外单位一' },
+    { name: '评审戊' + suffix, category: '校外', unit: '校外单位二' },
     { name: '评审己' + suffix, category: '校外', unit: '燕山大学' },
   ]
   const imp = await api('POST', '/contest/review/expert/import', { token: admin, body: { rows: experts, password: '123456' } })

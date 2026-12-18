@@ -1,5 +1,5 @@
 -- ----------------------------
--- 河北农大AI大赛门户 业务表（contest-portal）
+-- 高校 AI 创新大赛门户 业务表（contest-portal）
 -- 基于 RuoYi-Vue 3.9.2 (springboot3)，在 ry_*.sql / quartz.sql 之后执行
 -- ----------------------------
 

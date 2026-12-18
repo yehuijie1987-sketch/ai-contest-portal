@@ -17,7 +17,7 @@ const WORKS = [
   { projectId: 8, projectName: '智能灌溉决策支持系统', shareCode: 'C9D0E1F2', track: 'B', direction: '智慧农业', leaderName: '周涛', leaderNo: '2026008', teacherName: '赵老师', summary: '结合土壤墒情与天气预报的 AI 灌溉决策。', demoUrl: 'https://example.com/demo8', materialUrl: 'https://example.com/mat8', voteCount: 47, favoriteCount: 10, viewCount: 500, status: 'submitted', shelfStatus: '1', reviewStatus: 'normal', finalScore: null, submitTime: '2026-11-21 09:00:00', formData: '{"work_type":"iot","ai_tools":["sklearn"],"innovation":"墒情天气融合决策"}' }
 ]
 const NOTICES = [
-  { noticeId: 1, noticeTitle: '关于举办河北农业大学首届人工智能创新大赛的通知', createTime: '2026-11-01 09:00:00' },
+  { noticeId: 1, noticeTitle: '关于举办首届高校 AI 创新大赛的通知', createTime: '2026-11-01 09:00:00' },
   { noticeId: 2, noticeTitle: '作品投稿通道已开启，12 月 1 日截止', createTime: '2026-11-15 09:00:00' },
   { noticeId: 3, noticeTitle: '大众投票即将启动，为喜爱的作品助力', createTime: '2026-11-20 09:00:00' },
   { noticeId: 4, noticeTitle: '参赛指南与评审规则正式发布', createTime: '2026-11-10 09:00:00' }
@@ -95,7 +95,7 @@ export function demoMock(config) {
   if (has('/getRouters')) return ok(DEMO_ROUTERS)
   if (has('/logout')) return ok(null)
   // 公开门户
-  if (has('/portal/registration')) return ok({ schoolName: '演示高校', contestName: 'AI 创新大赛', mode: 'self', open: true, submitOpen: true })
+  if (has('/portal/registration')) return ok({ contestName: 'AI 创新大赛', mode: 'self', open: true, submitOpen: true })
   if (has('/portal/home')) return ok({ stats: { total: 8, submitted: 8, shortlisted: 2, awarded: 1 }, stages: STAGES, currentStage: STAGES[1], notices: NOTICES, ranking: ranking.slice(0, 10) })
   if (has('/portal/stages')) return ok(STAGES)
   if (has('/portal/ranking')) return ok(ranking)
@@ -127,7 +127,7 @@ export function demoMock(config) {
   // 管理端
   if (has('/contest/review/ranking')) return ok(ranking.map(r => ({ project_id: r.projectId, project_name: r.projectName, track: r.track, leader_name: r.leaderName, avg_score: (90 - r.rank * 2).toFixed(2), score_count: 3, score_spread: 5, review_status: 'normal' })))
   if (has('/contest/review/group/list')) return ok([{ groupId: 1, groupName: '第1组', memberCount: 3, workCount: 3 }, { groupId: 2, groupName: '第2组', memberCount: 3, workCount: 3 }])
-  if (has('/contest/review/expert/list')) return okRows([{ expertId: 1, realName: '专家甲', userName: '专家甲', category: '校内', unit: '信息学院', groupId: 1, groupName: '第1组' }, { expertId: 2, realName: '专家乙', userName: '专家乙', category: '校外', unit: '河北师大', groupId: 1, groupName: '第1组' }, { expertId: 3, realName: '专家丙', userName: '专家丙', category: '校内', unit: '农学院', groupId: 2, groupName: '第2组' }])
+  if (has('/contest/review/expert/list')) return okRows([{ expertId: 1, realName: '专家甲', userName: '专家甲', category: '校内', unit: '信息学院', groupId: 1, groupName: '第1组' }, { expertId: 2, realName: '专家乙', userName: '专家乙', category: '校外', unit: '校外单位一', groupId: 1, groupName: '第1组' }, { expertId: 3, realName: '专家丙', userName: '专家丙', category: '校内', unit: '农学院', groupId: 2, groupName: '第2组' }])
   if (has('/contest/stage/list')) return okRows(STAGES)
   if (has('/contest/project/list')) return okRows(WORKS)
   if (/\/contest\/project\/\d+/.test(url)) return ok({ project: WORKS[0], materials: [], logs: [] })

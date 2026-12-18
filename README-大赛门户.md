@@ -1,4 +1,4 @@
-# 河北农大AI大赛门户 — 使用与部署文档
+# 高校 AI 创新大赛门户 — 使用与部署文档
 
 基于 RuoYi-Vue 3.9.2（springboot3 分支，Spring Boot 3.5 + JDK17 + Vue2 + Element UI），
 参考 yuncuxiao.cn 逆向分析复刻的大赛全生命周期管理系统。
