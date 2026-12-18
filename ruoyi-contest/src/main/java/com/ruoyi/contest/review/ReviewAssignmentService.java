@@ -32,6 +32,7 @@ import com.ruoyi.system.service.ISysUserService;
 public class ReviewAssignmentService {
     private static final SecureRandom RAND = new SecureRandom();
 
+    @Autowired private ReviewPlanService plans;
     @Autowired private ExpertMapper expertMapper;
     @Autowired private ExpertGroupMapper groupMapper;
     @Autowired private ReviewScoreMapper scoreMapper;
@@ -74,10 +75,20 @@ public class ReviewAssignmentService {
     }
 
     @Transactional
+    public void changeGroup(Long id,Long group) {
+        plans.lockEvent();
+        Expert e=expertMapper.selectById(id);
+        if (e==null || group!=null && groupMapper.selectById(group)==null) throw new ServiceException("专家或评审组不存在");
+        if (!scoreMapper.selectByExpert(e.userId).isEmpty()) throw new ServiceException("专家已有评分，不能调组");
+        expertMapper.updateGroup(id,group);
+    }
+
+    @Transactional
     public void removeExpert(Long expertId) {
+        plans.lockEvent();
         Expert e = expertMapper.selectById(expertId);
         if (e == null) return;
-        scoreMapper.deleteByExpert(e.userId);
+        if (!scoreMapper.selectByExpert(e.userId).isEmpty()) throw new ServiceException("专家已有评分，不能删除");
         revisionMapper.deleteByExpert(e.userId);
         expertMapper.deleteById(expertId);
         userService.deleteUserByIds(new Long[]{e.userId});
@@ -93,7 +104,8 @@ public class ReviewAssignmentService {
     }
 
     @Transactional
-    public List<ExpertGroup> autoFormGroups() {
+    public List<ExpertGroup> autoFormGroups(int sizeLimit) {
+        if (sizeLimit<1 || sizeLimit>50) throw new ServiceException("分组人数须为1至50");
         List<Expert> ungrouped = expertMapper.selectUngrouped();
         if (ungrouped.isEmpty()) throw new ServiceException("没有未分组的专家");
         List<Expert> inside = ungrouped.stream().filter(e -> "校内".equals(e.category)).collect(Collectors.toList());
@@ -103,12 +115,12 @@ public class ReviewAssignmentService {
         int max = Math.max(inside.size(), outside.size());
         for (int i = 0; i < max; i++) { if (i < inside.size()) mixed.add(inside.get(i)); if (i < outside.size()) mixed.add(outside.get(i)); }
         mixed.addAll(other);
-        int numGroups = Math.max(1, mixed.size() / 3);
+        int numGroups = Math.max(1, mixed.size() / sizeLimit);
         int gnum = groupMapper.count();
         List<ExpertGroup> created = new ArrayList<>();
         int idx = 0;
         for (int g = 0; g < numGroups; g++) {
-            int size = (g == numGroups - 1) ? (mixed.size() - idx) : 3;
+            int size = (g == numGroups - 1) ? (mixed.size() - idx) : sizeLimit;
             List<Expert> chunk = mixed.subList(idx, idx + size); idx += size; gnum++;
             ExpertGroup grp = new ExpertGroup(); grp.groupName = "第" + gnum + "组";
             groupMapper.insert(grp);
@@ -120,13 +132,15 @@ public class ReviewAssignmentService {
 
     @Transactional
     public Map<String, Object> autoAssign(boolean reassign) {
+        plans.lockEvent();
+        var configs=plans.all();
         List<ExpertGroup> groups = groupMapper.selectAll();
         List<Expert> experts = expertMapper.selectAll();
         List<Project> works = projectMapper.selectReviewPool();
         List<ExpertGroup> active = groups.stream().filter(g -> experts.stream().anyMatch(e -> g.groupId.equals(e.groupId))).collect(Collectors.toList());
         if (active.isEmpty()) throw new ServiceException("请先创建小组并添加专家");
         List<Project> targets = works.stream().filter(w -> reassign || w.reviewGroupId == null).collect(Collectors.toList());
-        if (reassign && !targets.isEmpty()) projectMapper.clearReviewGroups();
+        if (reassign && works.stream().anyMatch(w->w.finalScore!=null || !scoreMapper.selectByProject(w.projectId).isEmpty())) throw new ServiceException("已有评分，不能重新分配");
         Map<Long, Integer> loads = new HashMap<>();
         active.forEach(g -> loads.put(g.groupId, 0));
         if (!reassign) works.forEach(w -> { if (w.reviewGroupId != null && loads.containsKey(w.reviewGroupId)) loads.merge(w.reviewGroupId, 1, Integer::sum); });
@@ -143,8 +157,10 @@ public class ReviewAssignmentService {
         Map<Long, List<Long>> byGroup = new HashMap<>();
         List<String> unassigned = new ArrayList<>();
         for (Project w : ordered) {
-            Set<String> names = splitNames(w.teacherName);
-            List<ExpertGroup> allowed = active.stream().filter(g -> groupExperts.get(g.groupId).stream().noneMatch(names::contains)).collect(Collectors.toList());
+            ReviewPlan plan=configs.get(w.track);
+            if (plan==null || plan.manual || w.finalScore!=null) { unassigned.add(w.projectName); continue; }
+            Set<String> names = plan.avoid ? splitNames(w.teacherName) : Set.of();
+            List<ExpertGroup> allowed = active.stream().filter(g -> g.memberCount>=plan.reviewers).filter(g -> groupExperts.get(g.groupId).stream().noneMatch(names::contains)).collect(Collectors.toList());
             if (allowed.isEmpty()) { unassigned.add(w.projectName); continue; }
             java.util.Collections.shuffle(allowed, RAND);
             allowed.sort((a, b) -> Integer.compare(loads.get(a.groupId), loads.get(b.groupId)));
@@ -159,7 +175,21 @@ public class ReviewAssignmentService {
         return r;
     }
 
-    private Set<String> splitNames(String s) {
+    @Transactional
+    public void assign(Long id,Long group) {
+        plans.lockEvent();
+        Project w=projectMapper.selectById(id);
+        if (w==null || !List.of("submitted","reviewing").contains(w.status) || w.finalScore!=null || !scoreMapper.selectByProject(id).isEmpty()) throw new ServiceException("该作品不能调整分组");
+        ReviewPlan plan=plans.get(w.track);
+        var members=expertMapper.selectAll().stream().filter(e->group!=null && group.equals(e.groupId)).toList();
+        if (members.size()<plan.reviewers || plan.avoid && members.stream().anyMatch(e->conflict(w,e)))
+            throw new ServiceException("评审组人数不足或存在指导教师");
+        projectMapper.batchUpdateReviewGroup(List.of(id),group);
+    }
+
+    static boolean conflict(Project w,Expert e) { return splitNames(w.teacherName).contains(e.realName); }
+
+    private static Set<String> splitNames(String s) {
         Set<String> set = new HashSet<>();
         if (StringUtils.isNotBlank(s)) for (String n : s.split("[,，、;；/\\s]+")) if (StringUtils.isNotBlank(n)) set.add(n.trim());
         return set;

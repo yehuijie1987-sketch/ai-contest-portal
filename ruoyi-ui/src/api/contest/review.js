@@ -21,8 +21,8 @@ export function removeExpert(id) {
 export function groupList() {
   return request({ url: '/contest/review/group/list', method: 'get' })
 }
-export function autoFormGroups() {
-  return request({ url: '/contest/review/group/auto-form', method: 'post' })
+export function autoFormGroups(size) {
+  return request({ url: '/contest/review/group/auto-form', params:{size}, method: 'post' })
 }
 export function removeGroup(id) {
   return request({ url: '/contest/review/group/' + id, method: 'delete' })
@@ -68,3 +68,8 @@ export function expertWork(projectId) {
 export function expertSubmitScore(projectId, data) {
   return request({ url: '/portal/expert/score/' + projectId, method: 'post', data })
 }
+export const trackOptions = {
+  data() { return { tracks: {} } },
+  created() { request({ url: '/portal/review/tracks' }).then(r => { this.tracks = r.data }) }
+}
+export const reviewAction = (id, action, data) => request({ url: '/contest/review/work/' + id + '/' + action, method: 'post', data })

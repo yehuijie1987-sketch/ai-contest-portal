@@ -41,7 +41,7 @@
         <el-form-item label="必填"><el-radio-group v-model="form.required"><el-radio label="1">是</el-radio><el-radio label="0">否</el-radio></el-radio-group></el-form-item>
         <el-form-item label="占位提示"><el-input v-model="form.placeholder" /></el-form-item>
         <el-form-item label="字数上限"><el-input-number v-model="form.maxLength" :min="0" placeholder="0=不限" /><span style="margin-left:8px;color:#888;font-size:12px">0 或留空表示不限</span></el-form-item>
-        <el-form-item label="适用赛道"><el-radio-group v-model="form.track"><el-radio label="ALL">全部</el-radio><el-radio label="A">A</el-radio><el-radio label="B">B</el-radio></el-radio-group></el-form-item>
+        <el-form-item label="适用赛道"><el-radio-group v-model="form.track"><el-radio label="ALL">全部</el-radio><el-radio v-for="(n,k) in tracks" :key="k" :label="k">{{ k }} · {{ n }}</el-radio></el-radio-group></el-form-item>
         <el-form-item label="顺序"><el-input-number v-model="form.sortOrder" :min="0" /></el-form-item>
         <el-form-item label="状态"><el-radio-group v-model="form.status"><el-radio label="0">启用</el-radio><el-radio label="1">停用</el-radio></el-radio-group></el-form-item>
       </el-form>
@@ -72,7 +72,9 @@
 <script>
 import { listField, getField, addField, updateField, delField, optionsByField, addOption, delOption } from '@/api/contest/admin'
 
+import { trackOptions } from '@/api/contest/review'
 export default {
+  mixins: [trackOptions],
   name: 'ContestForm',
   data() {
     return {

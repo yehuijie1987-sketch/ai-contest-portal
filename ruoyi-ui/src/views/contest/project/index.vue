@@ -4,7 +4,7 @@
       <el-form-item label="关键词"><el-input v-model="queryParams.keyword" placeholder="作品/作者" clearable style="width: 180px" @keyup.enter.native="handleQuery" /></el-form-item>
       <el-form-item label="赛道">
         <el-select v-model="queryParams.track" clearable style="width: 100px">
-          <el-option label="A" value="A" /><el-option label="B" value="B" />
+          <el-option v-for="(n,k) in tracks" :key="k" :label="k+' · '+n" :value="k" />
         </el-select>
       </el-form-item>
       <el-form-item label="状态">
@@ -23,6 +23,7 @@
       <el-table-column label="作品名称" prop="projectName" min-width="180" show-overflow-tooltip />
       <el-table-column label="组长" prop="leaderName" width="90" />
       <el-table-column label="学号" prop="leaderNo" width="110" />
+      <el-table-column label="编号" prop="projectId" width="80" />
       <el-table-column label="赛道" prop="track" width="60" />
       <el-table-column label="任课老师" prop="teacherName" width="90" />
       <el-table-column label="状态" width="90">
@@ -88,7 +89,9 @@
 <script>
 import { listProject, getProject, shelfProject, changeStatus, syncProject } from '@/api/contest/admin'
 
+import { trackOptions } from '@/api/contest/review'
 export default {
+  mixins: [trackOptions],
   name: 'ContestProject',
   data() {
     return {

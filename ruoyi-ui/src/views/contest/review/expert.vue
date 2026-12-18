@@ -9,11 +9,12 @@
       </el-form-item>
       <el-form-item><el-button type="primary" icon="el-icon-search" @click="load">查询</el-button></el-form-item>
       <el-form-item><el-button type="success" icon="el-icon-upload2" @click="importVisible=true" v-hasPermi="['contest:review:import']">导入专家</el-button></el-form-item>
+      <el-form-item label="每组人数"><el-input-number v-model="groupSize" :min="1" :max="50" /></el-form-item>
       <el-form-item><el-button type="warning" icon="el-icon-s-operation" @click="autoForm" v-hasPermi="['contest:review:group']">自动分组</el-button></el-form-item>
     </el-form>
 
     <el-alert type="info" :closable="false" style="margin-bottom:12px">
-      分组规则：3 人一组 · 校内外交叉混编 · 余数并入末组。导入专家后点「自动分组」，再到「作品分配」页分配作品。专家登录账号=姓名，初始密码 123456，首登强制改密。
+      分组规则：按所选人数一组 · 校内外交叉混编 · 余数并入末组。导入专家后点「自动分组」，再到「作品分配」页分配作品。专家登录账号=姓名，初始密码 123456，首登强制改密。
     </el-alert>
 
     <el-table v-if="groups.length" :data="groups" size="mini" border style="margin-bottom:12px">
@@ -66,15 +67,15 @@ import { expertList, importExperts, resetExpertPwd, removeExpert, groupList, aut
 export default {
   name: 'ContestReviewExpert',
   data() {
-    return { loading: false, rows: [], total: 0, query: { pageNum: 1, pageSize: 20, realName: '', category: '' }, groups: [], importVisible: false, importText: '', importing: false }
+    return { groupSize:3, loading: false, rows: [], total: 0, query: { pageNum: 1, pageSize: 20, realName: '', category: '' }, groups: [], importVisible: false, importText: '', importing: false }
   },
   created() { this.load(); this.loadGroups() },
   methods: {
     load() { this.loading = true; expertList(this.query).then(r => { this.rows = r.rows; this.total = r.total }).finally(() => this.loading = false) },
     loadGroups() { groupList().then(r => this.groups = r.data || []) },
     autoForm() {
-      this.$confirm('按 3 人一组·校内外混编自动分组未分组专家？', '提示', { type: 'warning' }).then(() => {
-        autoFormGroups().then(r => { this.$message.success('新建 ' + (r.data || []).length + ' 个评审组'); this.load(); this.loadGroups() })
+      this.$confirm('按 '+this.groupSize+' 人一组自动分组未分组专家？', '提示', { type: 'warning' }).then(() => {
+        autoFormGroups(this.groupSize).then(r => { this.$message.success('新建 ' + (r.data || []).length + ' 个评审组'); this.load(); this.loadGroups() })
       }).catch(() => {})
     },
     setGroup(row) { setExpertGroup(row.expertId, row.groupId).then(() => { this.$message.success('已调整分组'); this.loadGroups() }) },
@@ -101,7 +102,7 @@ export default {
       }).catch(() => {})
     },
     remove(row) {
-      this.$confirm('移除专家「' + row.realName + '」？其评分将删除。', '提示', { type: 'warning' }).then(() => {
+      this.$confirm('移除专家「' + row.realName + '」？已有评分的专家不能移除。', '提示', { type: 'warning' }).then(() => {
         removeExpert(row.expertId).then(() => { this.$message.success('已移除'); this.load(); this.loadGroups() })
       }).catch(() => {})
     }

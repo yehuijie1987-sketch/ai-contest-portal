@@ -12,8 +12,7 @@
       <el-input v-model="query.keyword" placeholder="搜索作品 / 作者" clearable style="width: 240px" @keyup.enter.native="load" @clear="load" />
       <el-radio-group v-model="query.track" size="small" @change="load">
         <el-radio-button label="">全部</el-radio-button>
-        <el-radio-button label="A">A 赛道</el-radio-button>
-        <el-radio-button label="B">B 赛道</el-radio-button>
+        <el-radio-button v-for="(n,k) in tracks" :key="k" :label="k">{{ k }} · {{ n }}</el-radio-button>
       </el-radio-group>
       <el-radio-group v-model="sort" size="small" @change="load">
         <el-radio-button label="new">最新</el-radio-button>
@@ -52,7 +51,9 @@
 <script>
 import { plazaWorks } from '@/api/contest/portal'
 
+import { trackOptions } from '@/api/contest/review'
 export default {
+  mixins: [trackOptions],
   name: 'PortalWorks',
   data() {
     return {

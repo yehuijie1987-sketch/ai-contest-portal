@@ -8,6 +8,7 @@ public class ReviewScore {
     public Long schoolId;
     public Long contestId;
     public Long scoreId;
+    public int planVersion, expertWeight=1;
     public Long projectId;
     public Long expertId;
     public String subs;

@@ -28,6 +28,7 @@ class ReviewScoringServiceTest {
     @Mock private ScoreRevisionMapper revisionMapper;
     @Mock private ProjectMapper projectMapper;
     @Mock private ContestService contestService;
+    @Mock ReviewPlanService plans;
     @InjectMocks private ReviewScoringService service;
 
     @Test
@@ -56,9 +57,11 @@ class ReviewScoringServiceTest {
     private void stubValidWork() {
         Expert expert = new Expert(); expert.userId = 9L; expert.groupId = 2L;
         when(expertMapper.selectByUserId(9L)).thenReturn(expert);
-        Project work = new Project(); work.projectId = 1L; work.track = "A";
+        Project work = new Project(); work.projectId = 1L; work.track = "A"; work.status="submitted";
         work.reviewGroupId = 2L; work.reviewStatus = "normal";
         when(projectMapper.selectById(1L)).thenReturn(work);
+        when(expertMapper.countByGroup(2L)).thenReturn(3);
+        when(plans.get("A")).thenReturn(ReviewPlan.defaultPlan("A"));
         when(contestService.stageActive("review")).thenReturn(true);
     }
 

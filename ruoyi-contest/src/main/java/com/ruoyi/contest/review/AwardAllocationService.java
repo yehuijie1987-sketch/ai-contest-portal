@@ -48,7 +48,7 @@ public class AwardAllocationService {
             boolean popular = "popular".equals(a.awardLevel);
             List<Project> candidates = (popular ? votable : finalized).stream()
                     .filter(w -> !used.contains(w.projectId))
-                    .filter(w -> popular || "ALL".equals(a.track) || a.track.equals(w.track))
+                    .filter(w -> "ALL".equals(a.track) || a.track.equals(w.track))
                     .collect(Collectors.toList());
             candidates.sort((x, y) -> {
                 if (popular) {
@@ -84,7 +84,7 @@ public class AwardAllocationService {
         if (existing > 0) warnings.add("已有 " + existing + " 条人工获奖记录，应用时将按本预览更新对应作品");
         AwardPlan plan = new AwardPlan();
         plan.rows = rows; plan.warnings = warnings; plan.eligibleCount = finalized.size();
-        plan.rule = "按奖项顺序划奖；A/B分榜按最终成绩，最佳人气奖按票数；同分依次按票数、作品ID；pending/dq排除；同一作品只获一个奖项";
+        plan.rule = "按奖项顺序划奖；按赛道分榜按最终成绩，最佳人气奖按票数；同分依次按票数、作品ID；pending/dq排除；同一作品只获一个奖项";
         return plan;
     }
 

@@ -10,8 +10,7 @@
       </el-form-item>
       <el-form-item label="赛道" required>
         <el-radio-group v-model="form.track" @change="loadSchema">
-          <el-radio label="A">A 赛道（课程作品）</el-radio>
-          <el-radio label="B">B 赛道（自由创作）</el-radio>
+          <el-radio v-for="(n,k) in tracks" :key="k" :label="k">{{ k }} · {{ n }}</el-radio>
         </el-radio-group>
       </el-form-item>
       <el-form-item label="作品方向">
@@ -66,7 +65,9 @@
 import { formSchema, createProject, updateProject, submitProject, myProject, checkProjectName, submissionInfo } from '@/api/contest/portal'
 import ContestUpload from '@/components/ContestUpload'
 
+import { trackOptions } from '@/api/contest/review'
 export default {
+  mixins: [trackOptions],
   name: 'PortalSubmit',
   components: { ContestUpload },
   data() {
@@ -75,6 +76,9 @@ export default {
       schema: [], formData: {},
       form: { projectId: null, revision: 0, projectName: '', track: 'A', direction: '', teacherName: '', teamMembers: '', summary: '', demoUrl: '', materialUrl: '', coverUrl: '' }
     }
+  },
+  watch: {
+    tracks(v) { if (!this.$route.query.id && !v[this.form.track]) { this.form.track=Object.keys(v)[0]; this.loadSchema() } }
   },
   async created() {
     const { data } = await submissionInfo()

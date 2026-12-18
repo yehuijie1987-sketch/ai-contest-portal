@@ -12,7 +12,7 @@ public class ReviewConfig {
 
     public static class Dim {
         public String name; public int max; public String desc; public String ev;
-        public Dim(String name, int max, String desc, String ev) { this.name = name; this.max = max; this.desc = desc; this.ev = ev; }
+        public Dim() {} public Dim(String name, int max, String desc, String ev) { this.name = name; this.max = max; this.desc = desc; this.ev = ev; }
     }
 
     public static final String[] BAND_LABELS = {"优秀", "良好", "合格", "待提高"};
@@ -36,7 +36,7 @@ public class ReviewConfig {
     );
 
     public static class Deduction { public String key; public String label; public int points;
-        public Deduction(String k, String l, int p) { key = k; label = l; points = p; } }
+        public Deduction() {} public Deduction(String k, String l, int p) { key = k; label = l; points = p; } }
     public static final List<Deduction> DEDUCTIONS = Arrays.asList(
         new Deduction("no_declaration", "未作 AI 使用声明 / 声明严重不实", 20),
         new Deduction("no_prompt", "缺少提示词或迭代记录", 3),

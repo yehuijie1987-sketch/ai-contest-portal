@@ -10,6 +10,11 @@
       <el-form-item><el-button icon="el-icon-refresh" @click="loadGroups">刷新负载</el-button></el-form-item>
     </el-form>
 
+    <el-form inline size="small" v-hasPermi="['contest:review:doassign']">
+      <el-form-item label="作品编号"><el-input-number v-model="id" :min="1" /></el-form-item>
+      <el-form-item><el-select v-model="groupId" placeholder="选择评审组"><el-option v-for="g in groups" :key="g.groupId" :label="g.groupName" :value="g.groupId" /></el-select></el-form-item>
+      <el-button size="small" :disabled="!groupId || !id" @click="assign">手动分配</el-button>
+    </el-form>
     <el-row :gutter="14" style="margin-top:8px">
       <el-col :span="6" v-for="g in groups" :key="g.groupId" style="margin-bottom:14px">
         <el-card shadow="hover">
@@ -24,7 +29,7 @@
       <div slot="header">分配结果</div>
       <p>成功分配 <b style="color:#147653">{{ result.assigned }}</b> 件作品。</p>
       <div v-if="result.unassigned && result.unassigned.length">
-        <p style="color:#ad4a0c">以下 {{ result.unassigned.length }} 件因任课老师回避无法分配（需手动调组或补充专家）：</p>
+        <p style="color:#ad4a0c">以下 {{ result.unassigned.length }} 件未自动分配，请检查分配方式、组内人数及回避规则：</p>
         <el-tag v-for="(u,i) in result.unassigned" :key="i" size="small" type="warning" style="margin:3px">{{ u }}</el-tag>
       </div>
     </el-card>
@@ -32,14 +37,19 @@
 </template>
 
 <script>
-import { groupList, autoAssign } from '@/api/contest/review'
+import { reviewAction, groupList, autoAssign } from '@/api/contest/review'
 
 export default {
   name: 'ContestReviewAssign',
-  data() { return { groups: [], reassign: false, assigning: false, result: null } },
+  data() { return { id:undefined, groupId:null, groups: [], reassign: false, assigning: false, result: null } },
   created() { this.loadGroups() },
   methods: {
     loadGroups() { groupList().then(r => this.groups = r.data || []) },
+    async assign() {
+      await reviewAction(this.id,'assign',{groupId:this.groupId})
+      this.$message.success('作品已分配')
+      this.loadGroups()
+    },
     doAssign() {
       this.assigning = true
       autoAssign(this.reassign).then(r => { this.result = r.data; this.$message.success('分配完成'); this.loadGroups() }).finally(() => this.assigning = false)

@@ -19,6 +19,7 @@ import com.ruoyi.contest.review.mapper.ExpertMapper;
 class BlindReviewServiceTest {
     @Mock private ExpertMapper expertMapper;
     @Mock private ProjectMapper projectMapper;
+    @Mock ReviewPlanService plans;
     @InjectMocks private BlindReviewService service;
 
     @Test
@@ -26,6 +27,7 @@ class BlindReviewServiceTest {
         Expert expert = new Expert(); expert.userId = 9L; expert.groupId = 2L;
         when(expertMapper.selectByUserId(9L)).thenReturn(expert);
         Project p = project(); p.reviewGroupId = 2L;
+        when(plans.all()).thenReturn(java.util.Map.of("A",ReviewPlan.defaultPlan("A")));
         when(projectMapper.selectByReviewGroup(2L)).thenReturn(List.of(p));
 
         List<ExpertWorkView> result = service.myWorks(9L);

@@ -35,7 +35,7 @@
             <el-option v-for="l in levels" :key="l" :label="l" :value="l" />
           </el-select>
         </el-form-item>
-        <el-form-item label="赛道"><el-radio-group v-model="form.track"><el-radio label="A">A</el-radio><el-radio label="B">B</el-radio><el-radio label="ALL">全部</el-radio></el-radio-group></el-form-item>
+        <el-form-item label="赛道"><el-radio-group v-model="form.track"><el-radio v-for="(n,k) in tracks" :key="k" :label="k">{{ k }} · {{ n }}</el-radio><el-radio label="ALL">全部</el-radio></el-radio-group></el-form-item>
         <el-form-item label="名额"><el-input-number v-model="form.quota" :min="0" /></el-form-item>
         <el-form-item label="顺序"><el-input-number v-model="form.sortOrder" :min="0" /></el-form-item>
         <el-form-item label="状态"><el-radio-group v-model="form.status"><el-radio label="0">启用</el-radio><el-radio label="1">停用</el-radio></el-radio-group></el-form-item>
@@ -52,7 +52,9 @@
 <script>
 import { listAwards, getAwards, addAwards, updateAwards, delAwards } from '@/api/contest/admin'
 
+import { trackOptions } from '@/api/contest/review'
 export default {
+  mixins: [trackOptions],
   name: 'ContestAwards',
   data() {
     return {

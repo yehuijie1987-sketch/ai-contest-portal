@@ -7,6 +7,7 @@ import com.fasterxml.jackson.annotation.JsonAlias;
 
 /** 专家评分提交请求，字段与现有前端协议保持一致 */
 public class ScoreSubmitRequest {
+    public int version;
     public List<SubScore> subs = new ArrayList<>();
     public List<String> deductions = new ArrayList<>();
     public List<Integer> redlines = new ArrayList<>();

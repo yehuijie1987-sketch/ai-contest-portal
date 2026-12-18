@@ -24,6 +24,7 @@ import com.ruoyi.contest.review.mapper.ScoreRevisionMapper;
 @Service
 public class ProjectService {
     @Autowired private TeamService teams;
+    @Autowired private com.ruoyi.contest.review.ReviewPlanService plans;
 
     private static final String CODE_CHARS = "abcdefghjkmnpqrstuvwxyz23456789";
     private static final SecureRandom RANDOM = new SecureRandom();
@@ -87,7 +88,7 @@ public class ProjectService {
         ContestConfirm confirm = contestService.requireConfirmed(userId);
         if (p.projectName == null || p.projectName.isBlank()) throw new ServiceException("请填写作品名称");
         if (!checkName(p.projectName, null)) throw new ServiceException("作品名称已存在");
-        if (!"A".equals(p.track) && !"B".equals(p.track)) throw new ServiceException("请选择赛道");
+        plans.get(p.track);
         checkSafeUrl(p.demoUrl, "演示地址");
         checkSafeUrl(p.coverUrl, "封面链接");
         checkSafeUrl(p.materialUrl, "作品链接");
@@ -116,6 +117,10 @@ public class ProjectService {
             throw new ServiceException("作品已提交，如需修改请联系管理员");
         }
         checkEditor(exist);
+        if (p.track!=null && !p.track.equals(exist.track)) {
+            plans.get(p.track);
+            if (exist.reviewGroupId!=null || exist.finalScore!=null) throw new ServiceException("已分配评审，不能变更赛道");
+        }
         if (p.revision == null) throw new ServiceException("请刷新后再编辑");
         p.status = p.reviewSyncStatus = p.shelfStatus = null;
         p.submitTime = p.reviewSyncTime = null;
@@ -161,6 +166,7 @@ public class ProjectService {
         Project p = forChange(projectId);
         if (!isAdmin() && !p.userId.equals(SecurityUtils.getUserId())) throw new ServiceException("仅队长可提交或删除作品");
         if (!"draft".equals(p.status) && !isAdmin()) throw new ServiceException("仅草稿可删除");
+        if (p.finalScore!=null || !reviewScoreMapper.selectByProject(projectId).isEmpty()) throw new ServiceException("已有评审记录，不能删除作品");
         // 级联清理关联数据：投票（含Redis计数）/材料/收藏/评审评分与修订/日志；作品本身保留逻辑删除
         voteService.purgeProject(projectId);
         materialMapper.deleteByProject(projectId);
@@ -172,6 +178,25 @@ public class ProjectService {
     }
 
     // ---- 过程材料 ----
+    @Transactional
+    public void supplement(Long id,String link) {
+        plans.lockEvent();
+        Project work=requireOwned(id);
+        if (!work.userId.equals(SecurityUtils.getUserId()) || !contestService.stageActive("review") ||
+            plans.requests(work.teamId).stream().noneMatch(row->id.equals(row.get("projectId"))))
+            throw new ServiceException("仅队长可在评审期按要求补充材料");
+        if (link==null || link.isBlank() || link.length()>500) throw new ServiceException("请填写材料链接");
+        checkSafeUrl(link,"补充材料");
+        ProjectMaterial item=new ProjectMaterial();
+        item.projectId=id;
+        item.fileUrl=link.trim();
+        item.materialName="评审补充材料";
+        item.fileType="link";
+        item.sortOrder=0;
+        materialMapper.insert(item);
+        writeLog(id,"material","队长补充评审材料");
+    }
+
     public List<ProjectMaterial> materials(Long projectId) { return materialMapper.selectByProject(projectId); }
 
     /** URL 协议白名单：仅允许 http/https，拦截 javascript:/data:/vbscript: 等危险协议（防存储型 XSS） */

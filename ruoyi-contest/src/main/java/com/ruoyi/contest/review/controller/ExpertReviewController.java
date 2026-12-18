@@ -20,6 +20,14 @@ public class ExpertReviewController extends BaseController {
     @Autowired private ReviewScoringService scoringService;
     @Autowired private ExpertMapper expertMapper;
 
+    @Autowired private com.ruoyi.contest.mapper.ProjectMaterialMapper materials;
+
+    @GetMapping("/materials/{id}")
+    public AjaxResult materials(@PathVariable Long id) {
+        blindReviewService.workForExpert(SecurityUtils.getUserId(),id);
+        return success(materials.selectByProject(id).stream().map(m->m.fileUrl).toList());
+    }
+
     @GetMapping("/me")
     public AjaxResult me() {
         Expert e = expertMapper.selectByUserId(SecurityUtils.getUserId());

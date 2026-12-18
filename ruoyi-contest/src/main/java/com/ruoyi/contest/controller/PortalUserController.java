@@ -75,6 +75,14 @@ public class PortalUserController extends BaseController {
     }
 
     // ---- 我的作品 ----
+    @Autowired private com.ruoyi.contest.review.ReviewPlanService plans;
+
+    @PostMapping("/supplement/{id}")
+    public AjaxResult supplement(@PathVariable Long id,@RequestBody Map<String,String> body) {
+        projectService.supplement(id,body.get("url"));
+        return success();
+    }
+
     @GetMapping("/submission")
     public AjaxResult submission() {
         var data = contestService.submissionWindow();
@@ -88,6 +96,7 @@ public class PortalUserController extends BaseController {
             data.put("leader", leader);
             data.put("canEdit", ready && "open".equals(data.get("phase")) && (leader || rules.edit()==1));
             data.put("workMax", rules.works());
+            if (contestService.stageActive("review")) data.put("requests",plans.requests(me.teamId));
             data.put("recent", teams.recent(me.teamId));
         }
         return success(data);

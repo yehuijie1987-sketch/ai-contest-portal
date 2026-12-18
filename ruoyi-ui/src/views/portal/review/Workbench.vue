@@ -17,18 +17,19 @@
       </div>
 
       <!-- 打分面板 -->
-      <div class="wb-score p-card p-panel" v-if="current">
+      <div class="wb-score p-card p-panel" v-if="current && subs.length">
         <div class="wb-work-head">
           <h2>{{ current.projectName }}</h2>
-          <p class="wb-work-meta">{{ current.track }} 赛道 · {{ current.direction || '未分类' }} · 盲评（学生信息已隐藏）</p>
+          <p class="wb-work-meta">{{ current.track }} 赛道 · {{ current.direction || '未分类' }} · {{ current.author || '盲评（身份已隐藏）' }}</p>
           <p class="wb-summary">{{ current.summary }}</p>
           <div class="wb-links">
+            <a v-for="(link,i) in links" :key="i" :href="$safeUrl(link)" target="_blank" rel="noopener" class="p-btn p-btn-sm p-btn-ghost">过程材料 {{ i+1 }}</a>
             <a v-if="current.demoUrl" :href="$safeUrl(current.demoUrl)" target="_blank" class="p-btn p-btn-sm">看作品 ↗</a>
             <a v-if="current.materialUrl" :href="$safeUrl(current.materialUrl)" target="_blank" class="p-btn p-btn-sm p-btn-ghost">看材料 ↗</a>
           </div>
         </div>
 
-        <el-divider content-position="left">评分维度（{{ config.totalMax }} 分制 · 折算百分制）</el-divider>
+        <el-divider content-position="left">评分维度（{{ 100 }} 分制 · 折算百分制）</el-divider>
         <div v-for="(d,i) in config.dimensions" :key="i" class="dim-row">
           <div class="dim-info">
             <div class="dim-name">{{ d.name }} <span class="dim-max">/ {{ d.max }}</span> <span class="dim-ev">{{ evLabels[d.ev] }}</span></div>
@@ -40,11 +41,12 @@
             </div>
           </div>
           <div class="dim-input">
-            <el-input-number v-model="subs[i].v" :min="0" :max="d.max" :precision="1" :disabled="subs[i].miss" size="small" controls-position="right" />
+            <el-input-number v-model="subs[i].v" :min="0" :max="d.max" :precision="config.precision" :disabled="subs[i].miss" size="small" controls-position="right" />
             <el-checkbox v-model="subs[i].miss" @change="onMiss(i)">材料缺失</el-checkbox>
           </div>
         </div>
 
+        <p>缺失材料按{{ {zero:'该项零分',scale:'其余项折算',return:'退回补充，请在评语中说明'}[config.missing] }}处理</p>
         <el-divider content-position="left">扣分项</el-divider>
         <el-checkbox-group v-model="deductions">
           <el-checkbox v-for="d in config.deductions" :key="d.key" :label="d.key" class="ded-item">{{ d.label }}（−{{ d.points }}）</el-checkbox>
@@ -57,7 +59,7 @@
         <el-input v-if="redlines.length" type="textarea" :rows="2" v-model="redlineNote" placeholder="否决依据（必填）" style="margin-top:8px" />
 
         <el-divider content-position="left">评语</el-divider>
-        <el-input type="textarea" :rows="3" v-model="comment" placeholder="评审意见（选填）" />
+        <el-input type="textarea" :rows="3" v-model="comment" :placeholder="config.requireComment?'评审意见（必填）':'评审意见（选填）'" />
 
         <div class="wb-total">
           <span>折算总分</span>
@@ -65,7 +67,7 @@
           <span class="wb-total-sub">扣分 −{{ deductionTotal }}</span>
         </div>
         <div class="wb-actions">
-          <el-button type="primary" :loading="submitting" @click="submit">提交评分</el-button>
+          <el-button type="primary" :loading="submitting" :disabled="current.finalized" @click="submit">{{ current.finalized?'已定稿':'提交评分' }}</el-button>
         </div>
       </div>
       <div class="wb-score p-card wb-empty" v-else>
@@ -78,18 +80,21 @@
 </template>
 
 <script>
+import request from '@/utils/request'
 import { expertMe, expertMyWorks, expertMyScore, expertSubmitScore, reviewConfig } from '@/api/contest/review'
 
 export default {
   name: 'ExpertWorkbench',
   data() {
-    return { expert: {}, works: [], scoredMap: {}, current: null, config: { dimensions: [], deductions: [], redlines: [], totalMax: 100 }, subs: [], deductions: [], redlines: [], redlineNote: '', comment: '', submitting: false, evLabels: { work: '看作品', material: '看材料', declare: '声明核验' } }
+    return { links:[], expert: {}, works: [], scoredMap: {}, current: null, config: { dimensions: [], deductions: [], redlines: [], totalMax: 100 }, subs: [], deductions: [], redlines: [], redlineNote: '', comment: '', submitting: false, evLabels: { work: '看作品', material: '看材料', declare: '声明核验' } }
   },
   computed: {
     deductionTotal() { return (this.config.deductions || []).filter(d => this.deductions.includes(d.key)).reduce((a, d) => a + d.points, 0) },
     previewTotal() {
       let earned = 0, maxSum = 0, n = 0
       this.subs.forEach((s, i) => { if (!s.miss && s.v != null && this.config.dimensions[i]) { earned += Number(s.v); maxSum += this.config.dimensions[i].max; n++ } })
+      if (this.config.missing==='zero') maxSum=100
+      if (this.config.missing==='return' && this.subs.some(s=>s.miss)) return '待补充'
       if (!n) return '—'
       return Math.max(0, Math.round((earned / maxSum * 100 - this.deductionTotal) * 100) / 100).toFixed(2)
     }
@@ -101,12 +106,20 @@ export default {
   methods: {
     loadWorks() { expertMyWorks().then(r => { this.works = r.data || []; this.works.forEach(w => { expertMyScore(w.projectId).then(sr => { if (sr.data) this.$set(this.scoredMap, w.projectId, true) }) }) }) },
     select(w) {
-      this.current = w
+      this.current = w; this.subs=[]; this.links=[]
+      request({url:'/portal/expert/materials/'+w.projectId}).then(r=>{ if(this.current===w) this.links=r.data })
       reviewConfig(w.track).then(r => {
+        if (this.current!==w) return
         this.config = r.data
+        const unit=10**(-this.config.precision)
+        this.config.dimensions.forEach(d=>{
+          const bounds=[d.max+unit,...this.config.thresholds.map(t=>Math.ceil(d.max*t/100/unit-1e-8)*unit),0]
+          d.bands=bounds.slice(1).map((v,i)=>[+v.toFixed(2),+Math.max(v,bounds[i]-unit).toFixed(2)])
+        })
         this.subs = this.config.dimensions.map(() => ({ v: null, miss: false }))
         this.deductions = []; this.redlines = []; this.redlineNote = ''; this.comment = ''
         expertMyScore(w.projectId).then(sr => {
+          if (this.current!==w) return
           const s = sr.data
           if (s) {
             try { const arr = JSON.parse(s.subs || '[]'); arr.forEach((it, i) => { if (this.subs[i]) { this.subs[i].v = it.v; this.subs[i].miss = !!it.miss } }) } catch (e) {}
@@ -118,17 +131,20 @@ export default {
       })
     },
     onMiss(i) { if (this.subs[i].miss) this.subs[i].v = null },
-    applyBand(i, b) { this.subs[i].miss = false; this.subs[i].v = Math.round((Number(b[0]) + Number(b[1])) * 5) / 10 },
+    applyBand(i, b) { this.subs[i].miss = false; this.subs[i].v = +((b[0]+b[1])/2).toFixed(this.config.precision) },
     bandActive(i, b) { const s = this.subs[i]; return !!s && !s.miss && s.v != null && Number(s.v) >= b[0] && Number(s.v) <= b[1] },
     submit() {
+      if (this.config.requireComment && !this.comment.trim()) return this.$message.warning("请填写评语")
       if (this.redlines.length && !this.redlineNote.trim()) { this.$message.warning('勾选一票否决须填写依据'); return }
       const anyEmpty = this.subs.some(s => !s.miss && s.v == null)
       const anyScored = this.subs.some(s => !s.miss && s.v != null)
-      if (anyEmpty && !this.redlines.length) { this.$message.warning('每个维度须打分或勾选材料缺失'); return }
+      const returning=this.config.missing==='return' && this.subs.some(s=>s.miss)
+      if (anyEmpty && !returning && !this.redlines.length) { this.$message.warning('每个维度须打分或勾选材料缺失'); return }
       if (anyEmpty && anyScored && this.redlines.length) { this.$message.warning('仅标红线时请全部留空，或全部打完'); return }
       this.submitting = true
-      expertSubmitScore(this.current.projectId, { subs: this.subs, deductions: this.deductions, redlines: this.redlines, redline_note: this.redlineNote, comment: this.comment }).then(r => {
-        if (r.code === 200) { this.$message.success('评分已提交'); this.$set(this.scoredMap, this.current.projectId, true) } else this.$message.error(r.msg)
+      const projectId=this.current.projectId
+      expertSubmitScore(projectId, { version:this.config.version, subs: this.subs, deductions: this.deductions, redlines: this.redlines, redline_note: this.redlineNote, comment: this.comment }).then(r => {
+        if (r.code === 200) { this.$message.success('评分已提交'); this.$set(this.scoredMap, projectId, true) } else this.$message.error(r.msg)
       }).finally(() => this.submitting = false)
     }
   }

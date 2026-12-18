@@ -17,6 +17,10 @@
       <p v-else-if="info.phase === 'upcoming'">团队报名已完成，开放后即可创建和编辑作品。</p>
       <p v-else>当前仅可查看已有作品和材料。</p>
     </section>
+    <div class="p-card period" v-for="(r,i) in info.requests" :key="i">
+      <strong>{{ r.projectName }} · 待补充材料</strong><p>{{ r.note }}</p>
+      <el-button v-if="info.leader" type="text" @click="supplement(r)">补交材料链接</el-button>
+    </div>
     <el-table v-if="total || info.canEdit" :data="rows" empty-text="暂无作品，点击「新建投稿」开始创作" v-loading="loading" class="card-table p-reveal p-d1">
       <el-table-column label="作品名称" prop="projectName" min-width="180">
         <template slot-scope="s">
@@ -78,6 +82,7 @@
 
 <script>
 import { submissionInfo, myWorks, submitProject, deleteProject, projectMaterials, addMaterial, removeMaterial } from '@/api/contest/portal'
+import request from '@/utils/request'
 import ContestUpload from '@/components/ContestUpload'
 
 export default {
@@ -101,6 +106,12 @@ export default {
     if (this.info.teamName) this.load()
   },
   methods: {
+    async supplement(r) {
+      const answer=await this.$prompt('请提供已去除身份信息的材料链接','补交材料').catch(()=>null)
+      if (!answer) return
+      await request({url:'/portal/user/supplement/'+r.projectId,method:'post',data:{url:answer.value}})
+      this.$message.success('已提交，请等待专家复评')
+    },
     load() {
       this.loading = true
       myWorks(this.query).then(res => {

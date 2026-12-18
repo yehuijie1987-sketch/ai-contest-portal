@@ -69,7 +69,7 @@ public class ReviewAdminController extends BaseController {
     @PreAuthorize("@ss.hasPermi('contest:review:group')")
     @Log(title = "自动分组", businessType = BusinessType.INSERT)
     @PostMapping("/group/auto-form")
-    public AjaxResult autoForm() { return success(assignmentService.autoFormGroups()); }
+    public AjaxResult autoForm(@RequestParam(defaultValue="3") int size) { return success(assignmentService.autoFormGroups(size)); }
 
     @PreAuthorize("@ss.hasPermi('contest:review:group')")
     @Log(title = "删除评审组", businessType = BusinessType.DELETE)
@@ -82,7 +82,7 @@ public class ReviewAdminController extends BaseController {
     @PreAuthorize("@ss.hasPermi('contest:review:group')")
     @PostMapping("/expert/{id}/group")
     public AjaxResult setGroup(@PathVariable Long id, @RequestBody Map<String, Long> body) {
-        expertMapper.updateGroup(id, body.get("groupId"));
+        assignmentService.changeGroup(id, body.get("groupId"));
         return success();
     }
 
@@ -122,7 +122,21 @@ public class ReviewAdminController extends BaseController {
     public AjaxResult finalize(@PathVariable Long id, @RequestBody(required = false) Map<String, Object> body) {
         java.math.BigDecimal score = body != null && body.get("finalScore") != null ? new java.math.BigDecimal(body.get("finalScore").toString()) : null;
         String status = body != null && body.get("status") != null ? body.get("status").toString() : "shortlisted";
-        finalizationService.finalize(id, score, status);
+        finalizationService.finalize(id, score, status,body==null?"":java.util.Objects.toString(body.get("reason"),""));
+        return success();
+    }
+
+    @PreAuthorize("@ss.hasPermi('contest:review:finalize')")
+    @PostMapping("/work/{id}/reopen")
+    public AjaxResult reopen(@PathVariable Long id,@RequestBody Map<String,String> body) {
+        finalizationService.reopen(id,body.get("reason"));
+        return success();
+    }
+
+    @PreAuthorize("@ss.hasPermi('contest:review:doassign')")
+    @PostMapping("/work/{id}/assign")
+    public AjaxResult assign(@PathVariable Long id,@RequestBody Map<String,Long> body) {
+        assignmentService.assign(id,body.get("groupId"));
         return success();
     }
 

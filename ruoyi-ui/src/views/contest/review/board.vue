@@ -3,7 +3,7 @@
     <el-form :inline="true" size="small">
       <el-form-item label="赛道">
         <el-select v-model="track" placeholder="全部" clearable style="width:120px" @change="load">
-          <el-option label="A 赛道" value="A" /><el-option label="B 赛道" value="B" />
+          <el-option v-for="(n,k) in tracks" :key="k" :label="k+' · '+n" :value="k" />
         </el-select>
       </el-form-item>
       <el-form-item><el-button type="primary" icon="el-icon-refresh" @click="load">刷新</el-button></el-form-item>
@@ -11,7 +11,7 @@
     </el-form>
 
     <el-alert type="info" :closable="false" style="margin-bottom:12px">
-      排名按专家平均分。分差≥15 预警需复核。「待复核」作品由专家勾选一票否决触发，管理员确认取消资格或驳回。定稿后成绩回写作品并置状态。
+      按定稿成绩或方案计算分排序。标红分差、人工调分均须填写复核说明。「待复核」作品由专家勾选一票否决触发，管理员确认取消资格或驳回。定稿后成绩回写作品并置状态。
     </el-alert>
 
     <el-table :data="rows" v-loading="loading" size="small">
@@ -19,12 +19,14 @@
       <el-table-column label="作品" prop="project_name" min-width="200" />
       <el-table-column label="赛道" prop="track" width="70" />
       <el-table-column label="负责人" prop="leader_name" width="100" />
-      <el-table-column label="平均分" width="100">
+      <el-table-column label="原始均分" width="100">
         <template slot-scope="s"><b style="color:#c63d0b;font-size:15px">{{ s.row.avg_score }}</b></template>
       </el-table-column>
-      <el-table-column label="评分数" prop="score_count" width="80" />
+      <el-table-column label="有效 / 最低" width="106"><template slot-scope="s">{{ s.row.score_count }} / {{ s.row.minimum }}</template></el-table-column>
+      <el-table-column label="方案分" prop="computed" width="84" />
+      <el-table-column label="定稿分" prop="final_score" width="84" />
       <el-table-column label="分差" width="90">
-        <template slot-scope="s"><span :style="{color: s.row.score_spread>=15 ? '#ad4a0c' : '#71665d', fontWeight: s.row.score_spread>=15?700:400}">{{ s.row.score_spread }}</span></template>
+        <template slot-scope="s"><span :style="{color: s.row.score_spread>=s.row.spreadLimit ? '#ad4a0c' : '#71665d', fontWeight: s.row.score_spread>=s.row.spreadLimit?700:400}">{{ s.row.score_spread }}</span></template>
       </el-table-column>
       <el-table-column label="状态" width="100">
         <template slot-scope="s">
@@ -35,7 +37,9 @@
         <template slot-scope="s">
           <el-button size="mini" type="text" @click="openDetail(s.row)">评分详情</el-button>
           <el-button size="mini" type="text" style="color:#ad4a0c" v-if="s.row.review_status==='pending'" @click="dq(s.row)" v-hasPermi="['contest:review:dq']">复核</el-button>
-          <el-button size="mini" type="text" style="color:#147653" @click="finalize(s.row)" v-hasPermi="['contest:review:finalize']">定稿</el-button>
+          <el-button size="mini" type="text" style="color:#147653" v-if="s.row.final_score==null" :disabled="s.row.computed==null || s.row.needsMaterial || s.row.review_status!=='normal'" @click="finalize(s.row)" v-hasPermi="['contest:review:finalize']">定稿</el-button>
+          <el-button v-else type="text" v-hasPermi="['contest:review:finalize']" @click="reopen(s.row)">重新开启</el-button>
+          <span v-if="s.row.needsMaterial">待补材料</span>
         </template>
       </el-table-column>
     </el-table>
@@ -45,8 +49,16 @@
       <div v-if="detail.work">
         <h3 style="margin:0 0 6px">{{ detail.work.projectName }}</h3>
         <p style="color:#71665d;font-size:13px;margin:0 0 12px">{{ detail.work.track }} 赛道 · 平均 <b style="color:#c63d0b">{{ detail.avgScore }}</b> 分</p>
+        <p>{{ detail.plan.title }} · V{{ detail.plan.version }}</p>
+        <p v-for="(d,i) in detail.decisions" :key="i">{{ d.operator_name }} · {{ d.action }} · {{ d.detail }}</p>
         <el-table :data="detail.scores" size="mini">
           <el-table-column label="专家" prop="expertName" width="100" />
+          <el-table-column type="expand">
+            <template slot-scope="s">
+              <p v-for="(d,i) in detail.plan.dimensions" :key="i">{{ d.name }} · {{ sub(s.row,i) }} / {{ d.max }}</p>
+              <p v-if="s.row.redlineNote">否决依据 · {{ s.row.redlineNote }}</p>
+            </template>
+          </el-table-column>
           <el-table-column label="总分" prop="total" width="80" />
           <el-table-column label="扣分" prop="deductionTotal" width="70" />
           <el-table-column label="红线" width="120">
@@ -73,6 +85,7 @@
       <el-form label-width="90px" size="small">
         <el-form-item label="作品">{{ finRow.project_name }}</el-form-item>
         <el-form-item label="最终成绩"><el-input-number v-model="finScore" :precision="2" :min="0" :max="100" /></el-form-item>
+        <el-form-item label="复核说明"><el-input v-model="reason" type="textarea" placeholder="分差预警或调整成绩时必填" /></el-form-item>
         <el-form-item label="置状态">
           <el-select v-model="finStatus">
             <el-option label="入围 shortlisted" value="shortlisted" />
@@ -100,25 +113,34 @@
 </template>
 
 <script>
-import { reviewRanking, workScores, confirmDq, finalizeWork, autoAwardPreview, autoAwardApply } from '@/api/contest/review'
+import { reviewAction, reviewRanking, workScores, confirmDq, finalizeWork, autoAwardPreview, autoAwardApply } from '@/api/contest/review'
 
+import { trackOptions } from '@/api/contest/review'
 export default {
+  mixins: [trackOptions],
   name: 'ContestReviewBoard',
   data() {
-    return { loading: false, rows: [], track: '', detailVisible: false, detail: {}, dqVisible: false, dqRow: {}, dqReason: '', finVisible: false, finRow: {}, finScore: 0, finStatus: 'shortlisted', awardVisible: false, awardRows: [], awardWarnings: [], awardRule: '', awardApplying: false }
+    return { reason:'', loading: false, rows: [], track: '', detailVisible: false, detail: {}, dqVisible: false, dqRow: {}, dqReason: '', finVisible: false, finRow: {}, finScore: 0, finStatus: 'shortlisted', awardVisible: false, awardRows: [], awardWarnings: [], awardRule: '', awardApplying: false }
   },
   created() { this.load() },
   methods: {
     load() { this.loading = true; reviewRanking(this.track).then(r => this.rows = r.data || []).finally(() => this.loading = false) },
+    sub(row,i) {
+      const v=JSON.parse(row.subs || '[]')[i]
+      return !v || v.miss ? '材料缺失' : v.v
+    },
     openDetail(row) { workScores(row.project_id).then(r => { this.detail = r.data; this.detailVisible = true }) },
     dq(row) { this.dqRow = row; this.dqReason = ''; this.dqVisible = true },
     doDq(approve) {
       if (approve && !this.dqReason.trim()) { this.$message.warning('确认取消资格须填写依据'); return }
       confirmDq(this.dqRow.project_id, approve, this.dqReason).then(() => { this.$message.success(approve ? '已取消资格' : '已恢复'); this.dqVisible = false; this.load() })
     },
-    finalize(row) { this.finRow = row; this.finScore = Number(row.avg_score) || 0; this.finStatus = 'shortlisted'; this.finVisible = true },
+    reopen(row) {
+      this.$prompt('请填写重新开启原因','解除成绩锁定').then(({value})=>reviewAction(row.project_id,'reopen',{ reason:value }).then(()=>this.load())).catch(()=>{})
+    },
+    finalize(row) { this.reason=''; this.finRow = row; this.finScore = Number(row.computed) || 0; this.finStatus = 'shortlisted'; this.finVisible = true },
     doFinalize() {
-      finalizeWork(this.finRow.project_id, { finalScore: this.finScore, status: this.finStatus }).then(() => { this.$message.success('已定稿回写'); this.finVisible = false; this.load() })
+      finalizeWork(this.finRow.project_id, { reason:this.reason, finalScore:this.finScore===Number(this.finRow.computed)?null:this.finScore, status: this.finStatus }).then(() => { this.$message.success('已定稿回写'); this.finVisible = false; this.load() })
     },
     openAutoAward() {
       autoAwardPreview().then(r => {

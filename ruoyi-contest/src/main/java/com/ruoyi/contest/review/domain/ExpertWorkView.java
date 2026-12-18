@@ -10,6 +10,8 @@ import com.ruoyi.contest.domain.Project;
 public class ExpertWorkView {
     public Long projectId;
     public String projectName;
+    public String author;
+    public boolean finalized;
     public String track;
     public String direction;
     public String summary;
@@ -41,6 +43,7 @@ public class ExpertWorkView {
                 r.formData = safe.toJSONString();
             } catch (Exception e) { r.formData = "{}"; }
         }
+        r.finalized=p.finalScore!=null;
         return r;
     }
 }
