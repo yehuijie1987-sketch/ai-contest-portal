@@ -15,6 +15,9 @@
           <router-link to="/portal/result">成绩公示</router-link>
           <router-link v-if="isExpert" to="/portal/review" class="nav-expert">专家评审</router-link>
         </nav>
+        <router-link v-if="isAdmin" to="/index" class="p-btn p-btn-sm admin-switch">
+          <i class="el-icon-setting" aria-hidden="true"></i> 管理后台
+        </router-link>
         <div class="nav-user">
           <template v-if="loggedIn">
             <router-link to="/portal/registration" class="nav-link-plain">我的团队</router-link>
@@ -35,24 +38,30 @@
       <div class="footer-inner">
         <img src="/contest-mark.svg?v=ai-fold-1" class="footer-logo" alt="" />
         <p>{{ event.contestName }}</p>
-        <router-link to="/" class="admin-entry">管理入口</router-link>
       </div>
     </footer>
   </div>
 </template>
 
 <script>
-import { getToken } from '@/utils/auth'
+import { checkRole } from '@/utils/permission'
 import { registrationInfo } from '@/api/contest/portal'
 import store from '@/store'
 
 export default {
   name: 'PortalLayout',
   data() { return { event: {} } },
-  created() { registrationInfo().then(res => { this.event = res.data || {} }) },
+  created() {
+    registrationInfo().then(res => { this.event = res.data || {} })
+    // 直接打开公开门户时路由守卫不会加载登录角色。
+    if (this.loggedIn && !store.getters.roles.length) store.dispatch('GetInfo').catch(() => {})
+  },
   computed: {
     loggedIn() {
-      return !!getToken()
+      return !!store.getters.token
+    },
+    isAdmin() {
+      return this.loggedIn && checkRole(['contest_admin'])
     },
     nickName() {
       return store.getters.nickName || store.getters.name || '个人中心'
@@ -101,10 +110,12 @@ export default {
 .portal-footer { border-top: 1px solid var(--line); background: var(--card); }
 .footer-inner { max-width: var(--shell); margin: 0 auto; padding: 26px 24px; display: flex; align-items: center; gap: 14px; color: var(--text-3); font-family: var(--font-mono); font-size: 12px; }
 .footer-inner p { margin: 0; flex: 1; }
-.admin-entry { color: var(--text-3); text-decoration: none; border-bottom: 1px solid var(--line-2); }
-.admin-entry:hover { color: var(--neon-cyan); border-color: var(--neon-cyan); }
+.admin-switch { white-space: nowrap; margin-left: auto; }
+.nav-link-plain:nth-child(3) { max-width: 90px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 @media (max-width: 900px) {
   .nav-inner { height: auto; justify-content: space-between; padding: 12px 16px; gap: 12px; flex-wrap: wrap; }
+  .admin-switch { padding: 8px 10px; font-size: 13px; }
+  .admin-switch + .nav-user { width: 100%; justify-content: space-between; }
   .nav-user { max-width: 100%; gap: 8px; white-space: nowrap; }
   .nav-link-plain { font-size: 13px; }
   .nav-link-plain:nth-child(3) { max-width: 70px; overflow: hidden; text-overflow: ellipsis; }

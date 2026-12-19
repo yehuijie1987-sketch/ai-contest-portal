@@ -25,6 +25,10 @@
 
       </template>
 
+      <router-link to="/portal/home" class="portal-return">
+        <i class="el-icon-back" aria-hidden="true" /> 返回大赛首页
+      </router-link>
+
       <el-dropdown class="avatar-container right-menu-item hover-effect" trigger="click">
         <div class="avatar-wrapper">
           <img :src="avatar" class="user-avatar">
@@ -112,6 +116,7 @@ export default {
 
 <style lang="scss" scoped>
 .navbar {
+  display: flex;
   height: 50px;
   overflow: hidden;
   position: relative;
@@ -132,7 +137,8 @@ export default {
   }
 
   .breadcrumb-container {
-    float: left;
+    min-width: 0;
+    overflow: hidden;
   }
 
   .topmenu-container {
@@ -146,7 +152,9 @@ export default {
   }
 
   .right-menu {
-    float: right;
+    margin-left: auto;
+    flex-shrink: 0;
+    position: relative;
     height: 100%;
     line-height: 50px;
 
@@ -170,6 +178,24 @@ export default {
           background: rgba(0, 0, 0, .025)
         }
       }
+    }
+
+    .portal-return {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      vertical-align: top;
+      margin: 9px 8px;
+      padding: 0 12px;
+      line-height: 30px;
+      font-size: 13px;
+      font-weight: 600;
+      color: #a73708;
+      background: #fff3e8;
+      border: 1px solid #ffd3b2;
+      border-radius: 8px;
+
+      &:hover { background: #ffe4cd; }
     }
 
     .avatar-container {
