@@ -14,7 +14,7 @@
 </template>
 
 <script>
-const logoImg = '/contest-mark.svg'
+const logoImg = '/contest-mark.svg?v=ai-fold-1'
 import variables from '@/assets/styles/variables.scss'
 
 export default {

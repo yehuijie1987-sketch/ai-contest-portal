@@ -1,7 +1,7 @@
 <template>
   <div class="login">
     <el-form ref="loginForm" :model="loginForm" :rules="loginRules" class="login-form">
-      <img src="/contest-mark.svg" class="login-logo" alt="" />
+      <img src="/contest-mark.svg?v=ai-fold-1" class="login-logo" alt="" />
       <h3 class="title">{{ siteTitle }}</h3>
       <el-form-item prop="username">
         <el-input

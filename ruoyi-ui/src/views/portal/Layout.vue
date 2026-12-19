@@ -3,7 +3,7 @@
     <header class="portal-nav">
       <div class="nav-inner">
         <router-link to="/portal/home" class="brand">
-          <img src="/contest-mark.svg" class="brand-logo" alt="" />
+          <img src="/contest-mark.svg?v=ai-fold-1" class="brand-logo" alt="" />
           <span class="brand-text">高校 AI 创新大赛</span>
         </router-link>
         <nav class="nav-links">
@@ -33,7 +33,7 @@
     </main>
     <footer class="portal-footer">
       <div class="footer-inner">
-        <img src="/contest-mark.svg" class="footer-logo" alt="" />
+        <img src="/contest-mark.svg?v=ai-fold-1" class="footer-logo" alt="" />
         <p>{{ event.contestName }}</p>
         <router-link to="/" class="admin-entry">管理入口</router-link>
       </div>
