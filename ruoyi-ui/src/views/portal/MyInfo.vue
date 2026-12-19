@@ -8,7 +8,7 @@
     <div class="p-card block p-reveal p-d1">
       <div class="p-section-head"><h2>赛事报名</h2></div>
       <p>{{ !confirm ? '尚未报名' : confirm.confirmStatus === '0' ? '已报名' : '已退赛' }}</p>
-      <router-link to="/portal/registration" class="p-btn p-btn-sm">查看报名信息</router-link>
+      <router-link to="/portal/registration" class="p-btn p-btn-sm">报名与队伍</router-link>
     </div>
 
     <div class="p-card block p-reveal p-d2">

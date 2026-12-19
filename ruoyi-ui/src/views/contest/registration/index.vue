@@ -15,7 +15,7 @@
         </el-radio-group>
         <el-button v-hasPermi="['contest:registration:edit']" type="primary" :disabled="mode === info.mode || busy" @click="saveMode">保存方式</el-button>
       </div>
-      <p>{{ info.mode === 'import' ? '学生仅能查看名单中的报名结果。' : info.open ? '自主报名已开放，成员通过专属邀请链接加入。' : '自主报名未开放，请在赛程管理中设置报名确认时段。' }}
+      <p>{{ info.mode === 'import' ? '仅由学校导入新队伍。' : info.open ? '自主报名已开放。' : '自主报名未开放，请在赛程管理中设置报名确认时段。' }}
         切换方式保留已有报名记录。</p>
       <div class="bar counts">
         <span>在赛团队 <b>{{ info.teams }}</b> 支</span><span>累计报名 <b>{{ info.total }}</b></span><span>在队人数 <b>{{ info.active }}</b></span>
@@ -28,6 +28,24 @@
         <el-input-number v-model="rules.max" :min="1" :max="50" size="mini" /> 人
         作品上限 <el-input-number v-model="rules.works" :min="1" :max="50" size="mini" />
         <el-checkbox v-model="rules.edit" :true-label="1" :false-label="0">队员可编辑草稿</el-checkbox>
+        <template v-if="rules.policy">
+          <el-divider>队伍报名规则</el-divider>
+          <el-radio-group v-model="rules.policy.invitation" size="small">
+            <el-radio-button :label="false">队长统一填报</el-radio-button>
+            <el-radio-button :label="true">邀请队员确认</el-radio-button>
+          </el-radio-group>
+          <el-checkbox v-model="rules.policy.importEdit">允许队长维护导入队伍</el-checkbox>
+          <div v-if="!rules.policy.invitation || rules.policy.importEdit" class="bar">
+            <span>统一填报</span>
+            <el-checkbox v-model="rules.policy.review">报名需审核</el-checkbox>
+            <el-checkbox v-model="rules.policy.freezeAfterSubmit">报名后变更须审核</el-checkbox>
+            <el-checkbox v-model="rules.policy.sameCollege">限同学院</el-checkbox>
+            <el-checkbox v-model="rules.policy.existingOnly">仅关联已有学生账号</el-checkbox>
+            <el-checkbox v-model="rules.policy.advisorRequired">指导教师必填</el-checkbox>
+            教师上限 <el-input-number v-model="rules.policy.advisorMax" :min="1" :max="10" size="mini" />
+          </div>
+        </template>
+        <el-button type="primary" @click="reviewList">报名审核与记录</el-button>
         <el-button @click="saveRules">保存团队规则</el-button>
       </div>
       <el-tabs v-model="tab" @tab-click="resetTab">
@@ -82,7 +100,10 @@
       <el-table-column label="角色" width="78"><template slot-scope="s">{{ s.row.leaderId === s.row.userId ? '队长' : '队员' }}</template></el-table-column>
       <el-table-column label="姓名" prop="realName" min-width="105" />
       <el-table-column label="学号 / 工号" prop="studentNo" min-width="125" />
-      <el-table-column label="登录账号" prop="userName" min-width="140" />
+      <el-table-column label="登录账号" min-width="200"><template slot-scope="s">
+        {{ s.row.userName }}
+        <el-button v-if="s.row.needsActivation && s.row.confirmStatus==='0'" v-hasPermi="['contest:registration:import']" type="text" @click="issue(s.row)">发激活码</el-button>
+      </template></el-table-column>
       <el-table-column label="学院" prop="college" min-width="120" />
       <el-table-column label="手机号" prop="phone" min-width="120" />
       <el-table-column label="来源" width="96"><template slot-scope="s">{{ s.row.source === 'import' ? '名单导入' : '自主报名' }}</template></el-table-column>
@@ -96,6 +117,20 @@
       <el-table-column label="报名时间" prop="confirmTime" width="170" />
     </el-table>
     <pagination v-show="total > 0" :total="total" :page.sync="query.pageNum" :limit.sync="query.pageSize" @pagination="list" />
+    <el-dialog title="报名审核与记录" :visible.sync="reviewing" width="min(94vw,820px)" append-to-body>
+      <p>审核前请核对成员身份、学号和登录账号。变更通过后将替换原有名单。</p>
+      <el-empty v-if="!applications.length" description="暂无队长提交的报名或变更" />
+      <el-collapse accordion>
+        <el-collapse-item v-for="a in applications" :key="a.id" :name="a.id" :title="states[a.state]+' · '+a.form.teamName+' · '+(a.form.teamId ? '队伍 '+a.form.teamId : '首次报名')+' · '+a.updated">
+          <team-sheet :form="a.form" />
+          <p v-if="a.note">退回理由　{{ a.note }}</p>
+          <div v-if="a.state==='pending'" class="bar">
+            <el-button type="primary" @click="decide(a,true)">核验通过</el-button>
+            <el-button @click="decide(a,false)">退回修改</el-button>
+          </div>
+        </el-collapse-item>
+      </el-collapse>
+    </el-dialog>
     <el-dialog :visible.sync="adding" :title="'补录队员 · ' + extra.teamName" width="min(460px,94vw)" append-to-body>
       <el-form label-position="top">
         <el-form-item label="姓名" required><el-input v-model.trim="extra.realName" maxlength="64" /></el-form-item>
@@ -126,13 +161,16 @@
 </template>
 
 <script>
-import request from '@/utils/request'
+import request, { eventQuery } from '@/utils/request'
+import TeamSheet from '@/views/portal/TeamSheet'
 
 const root = '/contest/registration'
 export default {
   name: 'Registration',
+  components: { TeamSheet },
   data() {
     return {
+      reviewing:false, applications:[], states:{ pending:'待审核', returned:'已退回', accepted:'已生效' },
       tab: 'teams', adding: false, extra: {}, rules: {}, history: [], preview: false, info: {}, mode: '', busy: false, visible: false, file: null, result: null,
       modes: [{ label: '自主报名', value: 'self' }, { label: '仅名单导入', value: 'import' }, { label: '两者并用', value: 'both' }],
       rows: [], total: 0, loading: false,
@@ -146,8 +184,25 @@ export default {
     async summary() {
       const response = await request({ url: root + '/summary' })
       this.info = response.data
-      this.rules = { min: this.info.teamMin, max: this.info.teamMax, works: this.info.workMax, edit: this.info.memberEdit }
+      this.rules = { min: this.info.teamMin, max: this.info.teamMax, works: this.info.workMax, edit: this.info.memberEdit, policy: this.info.policy }
       this.mode = this.info.mode
+    },
+    async reviewList() {
+      this.applications=(await request({url:root+'/applications'})).data
+      this.reviewing=true
+    },
+    async decide(a,accept) {
+      let note=''
+      if (accept) await this.$confirm('确认核实全员身份并使本次名单生效？','审核报名')
+      else note=(await this.$prompt('请填写退回理由','退回报名')).value
+      await request({url:root+'/applications/'+a.id,method:'post',data:{accept,note}})
+      await Promise.all([this.reviewList(),this.summary(),this.list()])
+    },
+    async issue(row) {
+      await this.$confirm('请先核验本人身份。重新生成后旧码失效，仅可私发本人。','生成一次性激活码')
+      const r=await request({url:root+'/activation/'+row.userId,method:'post'})
+      const link=location.origin+'/login?'+new URLSearchParams({...eventQuery,activate:'1'})
+      this.$alert('登录账号 '+row.userName+'　激活码 '+r.key+'　激活地址 '+link,'24 小时内有效，仅发送给本人')
     },
     async saveRules() {
       await request({ url: root + '/rules', method: 'put', data: this.rules })

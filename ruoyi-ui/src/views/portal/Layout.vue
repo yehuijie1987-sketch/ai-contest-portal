@@ -20,7 +20,7 @@
         </router-link>
         <div class="nav-user">
           <template v-if="loggedIn">
-            <router-link to="/portal/registration" class="nav-link-plain">我的团队</router-link>
+            <router-link to="/portal/registration" class="nav-link-plain team-entry">报名与队伍</router-link>
             <router-link to="/portal/my-works" class="nav-link-plain">作品投稿</router-link>
             <router-link to="/portal/my-info" class="nav-link-plain">{{ nickName }}</router-link>
             <a href="javascript:;" class="nav-exit" @click="logout">退出</a>
@@ -103,6 +103,7 @@ export default {
 .nav-link-plain { color: var(--text-2); text-decoration: none; font-family: var(--font-mono); font-size: 14px; transition: color var(--dur-fast); }
 .nav-link-plain.router-link-active { color: var(--ink); font-weight: 700; }
 .nav-link-plain:hover { color: var(--neon-cyan); }
+.team-entry { color: #ae390a; font-weight: 700; }
 .nav-exit { color: var(--text-3); font-family: var(--font-mono); font-size: 12px; text-decoration: none; }
 .nav-exit:hover { color: var(--danger); }
 .portal-main { flex: 1; width: 100%; max-width: var(--shell); margin: 0 auto; padding: var(--sp-7) 24px var(--sp-9); box-sizing: border-box; overflow-x: hidden; }

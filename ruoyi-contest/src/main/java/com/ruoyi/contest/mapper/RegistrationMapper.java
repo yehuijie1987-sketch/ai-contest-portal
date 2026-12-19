@@ -11,6 +11,12 @@ public interface RegistrationMapper {
     @Select("select registration_mode" + EVENT + " lock in share mode")
     String mode(@Param("school") Long school, @Param("event") Long event);
 
+    @Select("select coalesce(json_unquote(json_extract(roster_policy,'$.invitation'))='true',0)" + EVENT)
+    boolean invitation(@Param("school") Long school,@Param("event") Long event);
+
+    @Select("select coalesce(json_unquote(json_extract(roster_policy,'$.sameCollege'))='true',0)" + EVENT)
+    boolean sameCollege(@Param("school") Long school,@Param("event") Long event);
+
     @Update("update biz_contest_event set registration_mode=#{mode},update_time=sysdate()" +
         " where school_id=#{school} and contest_id=#{event} and status='0'")
     int changeMode(@Param("school") Long school, @Param("event") Long event, @Param("mode") String mode);
@@ -24,7 +30,7 @@ public interface RegistrationMapper {
         "where school_id=#{school} and contest_id=#{event}")
     Map<String,Object> counts(@Param("school") Long school, @Param("event") Long event);
 
-    @Select("<script>select c.*,t.team_name,t.leader_id,u.user_name from biz_contest_confirm c join biz_team t using(team_id,school_id,contest_id) left join sys_user u on u.user_id=c.user_id " +
+    @Select("<script>select c.*,t.team_name,t.leader_id,u.user_name,exists(select 1 from biz_roster_activation a where a.user_id=c.user_id and a.school_id=c.school_id and a.contest_id=c.contest_id and u.pwd_update_date is null) as needs_activation from biz_contest_confirm c join biz_team t using(team_id,school_id,contest_id) left join sys_user u on u.user_id=c.user_id " +
         "where c.school_id=#{school} and c.contest_id=#{event} " +
         "<if test='source != null and source != \"\"'> and c.source=#{source}</if>" +
         "<if test='status != null and status != \"\"'> and c.confirm_status=#{status}</if>" +

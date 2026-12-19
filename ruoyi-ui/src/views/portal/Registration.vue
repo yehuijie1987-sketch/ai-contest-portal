@@ -2,7 +2,9 @@
   <section v-loading="loading" class="registration">
     <p class="p-eyebrow">{{ info.contestName }}</p>
     <h1 class="p-display">{{ active ? entry.teamName : '团队报名' }}</h1>
-    <template v-if="active && team.members">
+    <captain-roster v-if="roster && !legacy" :info="info" :team="team" :entry="entry" :roster="roster"
+      :ready="active && ready" @reload="load" @action="ask" />
+    <template v-else-if="roster && active && team.members">
       <div class="p-card overview">
         <div class="line">
           <strong>TEAM {{ entry.teamId }} · {{ leader ? '我是队长' : '我是队员' }}</strong>
@@ -53,10 +55,10 @@
       </el-collapse>
       <el-button v-if="manage" type="text" @click="ask('quit',entry,'确认整队退赛，无法自行恢复。队长')">整队退赛</el-button>
     </template>
-    <div v-else-if="info.mode && !loading" class="p-card">
+    <div v-else-if="roster && info.mode && !loading" class="p-card">
       <el-alert v-if="entry || !info.open" :closable="false" :title="entry ? '已退赛，请联系管理员。' : info.mode === 'import' ? '本场仅接受学校名单导入，请核对登录账号。' : '当前不在自主报名时段。'" />
       <template v-else>
-        <el-radio-group v-model="joining">
+        <el-radio-group v-if="roster.policy.invitation" v-model="joining">
           <el-radio-button :label="false">我是队长，创建团队</el-radio-button>
           <el-radio-button :label="true">加入团队</el-radio-button>
         </el-radio-group>
@@ -77,21 +79,27 @@
 </template>
 
 <script>
+import CaptainRoster from './CaptainRoster'
 import { myConfirm, saveConfirm, registrationInfo } from '@/api/contest/portal'
 import request, { eventQuery } from '@/utils/request'
 
 const url = '/portal/user/team'
 export default {
   name: 'PortalRegistration',
+  components: { CaptainRoster },
   data() {
     return {
-      info: {}, entry: null, team: {}, loading: false, busy: false,
+      roster: null, info: {}, entry: null, team: {}, loading: false, busy: false,
       target: '', joining: !!this.$route.query.invite, invite: this.$route.query.invite || '',
       form: { teamName: '', realName: '', studentNo: '', college: '', phone: '' },
       person: { realName: '', studentNo: '' }
     }
   },
   computed: {
+    legacy() {
+      if (this.active && this.entry.source === 'import') return false
+      return this.roster.policy.invitation || !!this.team.pending || (!this.entry && !!this.$route.query.invite)
+    },
     active() { return this.entry && this.entry.confirmStatus === '0' },
     leader() { return this.entry.userId === this.entry.leaderId },
     ready() { return !this.team.pending && this.team.members.length >= this.info.teamMin && this.team.members.length <= this.info.teamMax },
@@ -108,7 +116,9 @@ export default {
     async load() {
       this.loading = true
       try {
-        const [info, entry, team] = await Promise.all([registrationInfo(), myConfirm(), request({ url })])
+        this.roster = null
+        const [info, entry, team, roster] = await Promise.all([registrationInfo(), myConfirm(), request({ url }), request({ url: '/portal/user/roster' })])
+        this.roster = roster.data
         this.info = info.data
         this.team = team.data
         this.entry = entry.data

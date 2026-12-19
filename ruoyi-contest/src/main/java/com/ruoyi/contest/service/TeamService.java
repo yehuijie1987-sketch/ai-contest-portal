@@ -70,6 +70,10 @@ public class TeamService {
             throw new ServiceException("团队作品已达上限，请到团队作品中编辑已有草稿");
     }
 
+    public void bump(Long id) {
+        db.update("update biz_team set roster_version=roster_version+1"+SCOPE,getSchoolId(),getContestId(),id);
+    }
+
     public boolean isReady(Long id) {
         int size=count(id,"biz_contest_confirm",ACTIVE);
         Rules r=rules();
@@ -110,6 +114,8 @@ public class TeamService {
         if (ids.isEmpty()) throw new ServiceException("邀请无效或已使用");
         Long id=ids.get(0);
         lock(id);
+        requireMutable(id);
+        bump(id);
         if (count(id,"biz_contest_confirm",ACTIVE)>=rules().max) throw new ServiceException("队伍已满");
         if (db.update("delete from biz_team_invite where team_id=? and token=? and real_name=? and student_no=?",id,form.invite,form.realName,form.studentNo)!=1)
             throw new ServiceException("邀请失效或姓名、学号与邀请不符");
@@ -137,6 +143,7 @@ public class TeamService {
         if (!admin && (!leader.equals(SecurityUtils.getUserId()) || !"self".equals(owner.source))) throw new ServiceException("仅自主报名队长可操作");
         Object[] scope={getSchoolId(),getContestId(),id};
         requireMutable(id);
+        bump(id);
         switch (action) {
             case "invite" -> {
                 ContestService.validateEntry(input);

@@ -37,6 +37,20 @@ public class PortalUserController extends BaseController {
 
     @Autowired private com.ruoyi.contest.service.TeamService teams;
 
+    @Autowired private com.ruoyi.contest.service.RosterService roster;
+
+    @GetMapping("/roster")
+    public AjaxResult roster() { return success(roster.mine()); }
+
+    @PostMapping("/roster")
+    public AjaxResult submitRoster(@RequestBody com.ruoyi.contest.service.RosterService.Form form,
+            @RequestParam(defaultValue="false") boolean draft) {
+        return success().put("state",roster.save(form,draft));
+    }
+
+    @PostMapping("/roster/withdraw")
+    public AjaxResult withdraw() { roster.withdraw(); return success(); }
+
     @PutMapping("/team/contact")
     public AjaxResult contact(@RequestBody ContestConfirm input) {
         contestService.contact(input);

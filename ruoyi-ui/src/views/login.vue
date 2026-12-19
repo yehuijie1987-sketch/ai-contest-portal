@@ -50,6 +50,7 @@
           <span v-if="!loading">登 录</span>
           <span v-else>登 录 中...</span>
         </el-button>
+        <el-button type="text" @click.prevent="activateVisible=true">队员账号激活</el-button>
         <div style="float: right;" v-if="register">
           <router-link class="link-type" :to="{ path: '/register', query: { redirect: redirect } }">立即注册</router-link>
         </div>
@@ -59,6 +60,12 @@
         <el-button class="sso-btn" @click.native.prevent="ssoLogin">学校统一身份登录</el-button>
       </div>
     </el-form>
+    <el-dialog title="激活队员账号" :visible.sync="activateVisible" append-to-body width="min(92vw,440px)" @closed="activation={key:'',password:''}">
+      <p>队长已代你报名。请向管理员领取一次性激活码，设置密码后用分配的账号登录。</p>
+      <el-input v-model.trim="activation.key" placeholder="一次性激活码" maxlength="32" />
+      <el-input v-model="activation.password" type="password" show-password autocomplete="new-password" placeholder="设置 10 至 20 位密码" maxlength="20" style="margin-top:14px" />
+      <el-button slot="footer" type="primary" @click="activate">激活账号</el-button>
+    </el-dialog>
     <!--  底部  -->
     <div class="el-login-footer">
       <span>Copyright © 2026 {{ siteTitle }} All Rights Reserved.</span>
@@ -67,6 +74,7 @@
 </template>
 
 <script>
+import request from "@/utils/request";
 import { registrationInfo } from "@/api/contest/portal";
 import { getCodeImg } from "@/api/login";
 import { getConfigKey } from "@/api/system/config";
@@ -99,6 +107,8 @@ export default {
       // 验证码开关
       captchaEnabled: true,
       // 注册开关
+      activateVisible: this.$route.query.activate === '1',
+      activation: {key:'',password:''},
       register: false,
       siteTitle: process.env.VUE_APP_TITLE,
       // 学校 SSO
@@ -131,6 +141,11 @@ export default {
     },
     ssoLogin() {
       if (this.ssoLoginUrl) window.location.href = this.ssoLoginUrl;
+    },
+    async activate() {
+      await request({url:'/portal/activate',method:'post',data:this.activation,headers:{isToken:false,repeatSubmit:false}})
+      this.activateVisible=false
+      this.$message.success('账号已激活，请用分配的账号和新密码登录')
     },
     getCode() {
       getCodeImg().then(res => {

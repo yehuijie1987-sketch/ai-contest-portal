@@ -2,7 +2,7 @@
   <div class="my-works">
     <div class="page-head p-reveal">
       <div>
-        <p class="p-eyebrow">{{ info.teamName || '参赛中心' }} · Submission</p>
+        <p class="p-eyebrow"><router-link to="/portal/registration">{{ info.teamName || '报名与队伍' }} ↗</router-link> · Submission</p>
         <h1 class="p-display">作品投稿</h1>
       </div>
       <el-button v-if="info.canEdit && total < info.workMax" type="primary" @click="$router.push('/portal/submit')">新建投稿</el-button>

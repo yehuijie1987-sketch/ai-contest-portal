@@ -28,6 +28,13 @@ import com.ruoyi.system.service.ISysNoticeService;
 @RequestMapping("/portal")
 public class PortalPublicController extends BaseController {
 
+    @Autowired private com.ruoyi.contest.service.RosterService roster;
+    @PostMapping("/activate")
+    public AjaxResult activate(@RequestBody Map<String,String> input) {
+        roster.activate(input.get("key"),input.get("password"));
+        return success();
+    }
+
     @Autowired
     private ContestService contestService;
     @Autowired

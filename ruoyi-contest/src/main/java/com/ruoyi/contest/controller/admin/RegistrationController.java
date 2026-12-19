@@ -28,10 +28,29 @@ public class RegistrationController extends BaseController {
     @Autowired private RegistrationMapper mapper;
     @Autowired private com.ruoyi.contest.service.TeamService teams;
 
+    @Autowired private com.ruoyi.contest.service.RosterService roster;
+    public record Decision(boolean accept,String note) {}
+    public record RuleInput(int min,int max,int works,int edit,com.ruoyi.contest.service.RosterService.Policy policy) {}
+
+    @PreAuthorize("@ss.hasPermi('contest:registration:list')")
+    @GetMapping("/applications")
+    public AjaxResult applications() { return success(roster.history()); }
+
+    @PreAuthorize("@ss.hasPermi('contest:registration:edit')")
+    @PostMapping("/applications/{id}")
+    public AjaxResult decide(@PathVariable Long id,@RequestBody Decision d) {
+        roster.decide(id,d.accept(),d.note());
+        return success();
+    }
+
+    @PreAuthorize("@ss.hasPermi('contest:registration:import')")
+    @PostMapping("/activation/{id}")
+    public AjaxResult issue(@PathVariable Long id) { return success().put("key",roster.issue(id)); }
+
     @PreAuthorize("@ss.hasPermi('contest:registration:edit')")
     @PutMapping("/rules")
-    public AjaxResult rules(@RequestBody com.ruoyi.contest.service.TeamService.Rules rules) {
-        teams.configure(rules);
+    public AjaxResult rules(@RequestBody RuleInput r) {
+        roster.configure(new com.ruoyi.contest.service.TeamService.Rules(r.min(),r.max(),r.works(),r.edit()),r.policy());
         return success();
     }
 
@@ -57,6 +76,7 @@ public class RegistrationController extends BaseController {
     @GetMapping("/summary")
     public AjaxResult summary() {
         Map<String,Object> info = contest.registrationInfo();
+        info.put("policy",roster.policy());
         info.put("events", mapper.events(getUserId(), getLoginUser().getUser().isAdmin()));
         info.put("schoolCode",getSchoolCode());
         info.put("contestCode",getContestCode());

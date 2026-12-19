@@ -144,8 +144,11 @@ public class ContestService {
         ContestConfirm sameNo = confirmMapper.selectByStudentNo(form.studentNo);
         if (sameNo != null && !sameNo.userId.equals(userId)) throw new ServiceException("该学号已确认参赛，请勿重复报名");
         ContestConfirm exist = confirmMapper.selectByUserId(userId);
-        form.userId = userId;
         if (exist != null) throw new ServiceException("该账号已有报名或退赛记录");
+        if (!SecurityUtils.getLoginUser().getUser().getRoles().stream().anyMatch(r->"team".equals(r.getRoleKey()))) throw new ServiceException("请使用学生账号报名");
+        if (!registration.invitation(getSchoolId(),getContestId()) && (form.invite==null || form.invite.isBlank()))
+            throw new ServiceException("请使用队长统一报名表");
+        form.userId = userId;
         form.source = "self";
         form.teamId = form.invite == null || form.invite.isBlank() ? teams.create(form.teamName,userId) : teams.accept(form);
         try {
@@ -161,15 +164,21 @@ public class ContestService {
         ContestConfirm current=requireConfirmed(SecurityUtils.getUserId());
         if (!"self".equals(current.source) || !Boolean.TRUE.equals(registrationInfo().get("open")))
             throw new ServiceException("当前无法自行变更报名资料");
+        if (registration.sameCollege(getSchoolId(),getContestId()) && !java.util.Objects.equals(current.college,form.college))
+            throw new ServiceException("限同学院参赛，请由队长统一修改学院");
+        teams.lock(current.teamId);
+        teams.bump(current.teamId);
         current.phone=form.phone;
         current.college=form.college;
         validateEntry(current);
-        confirmMapper.updateContact(current);
+        if (confirmMapper.updateContact(current)!=1) throw new ServiceException("队伍已变更，请刷新");
     }
 
     public void changeTeam(String action, ContestConfirm input) {
         ContestConfirm c=requireConfirmed(SecurityUtils.getUserId());
         if (!Boolean.TRUE.equals(registrationInfo().get("open"))) throw new ServiceException("当前未开放自主报名，请联系管理员");
+        if (!registration.invitation(getSchoolId(),getContestId()) && !List.of("cancel","transfer","quit").contains(action))
+            throw new ServiceException("请使用队长统一报名表修改队伍");
         teams.change(c.teamId,action,input,false);
     }
 

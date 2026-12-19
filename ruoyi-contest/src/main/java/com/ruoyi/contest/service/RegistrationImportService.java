@@ -36,6 +36,7 @@ public class RegistrationImportService {
         if (leader==null || !"0".equals(leader.confirmStatus)) throw new ServiceException("队伍已退赛");
         teams.requireMutable(id);
         teams.checkSeat(id);
+        teams.bump(id);
         Long role=registration.studentRole();
         if (role==null) throw new ServiceException("请先启用参赛队伍角色");
         String login=input.userName==null ? "" : input.userName.strip();
