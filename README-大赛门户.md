@@ -1,118 +1,156 @@
-# 高校 AI 创新大赛门户 — 使用与部署文档
+# 高校 AI 创新大赛通用平台 · 使用与部署说明
 
-基于 RuoYi-Vue 3.9.2（springboot3 分支，Spring Boot 3.5 + JDK17 + Vue2 + Element UI），
-参考 yuncuxiao.cn 逆向分析复刻的大赛全生命周期管理系统。
+版本 V2.2 ｜ 2026-12-20 ｜ 源码基线 `f5a5af8`
 
-[报名管理、Excel 模板和存量库升级说明](docs/报名管理/使用与升级.md)
+## 1. 平台定位
 
-## 功能总览
+通用多高校版基于 RuoYi-Vue 3.9.2（Spring Boot 3.5、JDK 17、Vue 2、Element UI），采用**模块化单体**架构，支持多学校、同校多赛事、团队报名、协作投稿、大众投票、版本化专家评审、自动划奖和成绩公示。
 
-**参赛门户**（`/portal/home`，无需登录可浏览）
-- 首页：赛程进度、公告、统计、人气榜
-- 作品广场：搜索/赛道筛选/最新最热排序、作品详情、分享码链接
-- 大众投票：排行榜、每人每作品 1 票、每日/总票数限制、可撤回
-- 赛程进度、成绩公示、大赛播客（播放计数/收藏）
-- 登录后可：参赛确认、动态表单投稿、我的作品、过程材料、收藏
+> 本文描述当前源码能力。真实学校统一身份认证、生产对象存储、安全产品和公网容量仍以实际联调与验收结果为准。
 
-**管理后台**（`/index`，RuoYi 原生 RBAC）
-- 大赛管理：赛程 / 报名管理 / 作品（上下架、状态、评审同步）/ 投票（明细、实时榜、强制撤回）/ 播客 / 奖项配置 / 获奖公示 / 动态表单配置
-- 系统管理：用户、角色、菜单、字典、参数、公告（RuoYi 原生）
+## 2. 当前功能
 
-## 账号与登录
+### 2.1 参赛门户
 
-| 角色 | 账号 | 初始密码 | 说明 |
-|---|---|---|---|
-| 超级管理员 | admin | admin123 | **上线后立即修改** |
-| 学生/老师 | 自助注册或管理员批量导入 | 123456 | 首次登录强制改密（已开启） |
+- 首页：通用赛事品牌、当前学校与赛事、阶段状态、公告、统计和人气榜。
+- 作品广场：搜索、赛道筛选、排序、详情、收藏和分享码。
+- 大众投票：每人每作品一票、每日及总额度、最小间隔、撤回和排行榜。
+- 团队报名：自主报名、名单导入或混合模式；队长统一填报为默认，邀请确认为可选。
+- 协作投稿：团队共享草稿和材料，队员编辑权限可配置，队长正式提交和删除草稿。
+- 个人中心：查看本人团队、作品、收藏和参赛状态。
+- 专家工作台：仅查看本人评审组作品，按当前评审方案评分、修订和处理补交材料。
 
-- 图形验证码已关闭，登录 = 账号 + 密码
-- 自助注册受系统参数控制，报名方式按赛事设置
-- 学生登录后默认进入门户首页；管理入口在门户页脚
+### 2.2 团队报名与账号激活
 
-## 关键参数（系统管理 → 参数设置）
+- 每校每赛事可设置团队人数、作品上限、队员编辑权限、审核政策、同学院限制和指导教师规则。
+- 队长可一次填写队名、全体队员、指导教师、意向赛道和团队简介；支持草稿、预览、提交和撤回待审申请。
+- 队员已有账号时须明确关联；留空账号时可自动建号，由管理员发一次性激活码，队员自行设置密码。
+- 激活码保存摘要、24小时有效，重发后旧码失效。
+- Excel 整队导入支持预检、逐队事务和失败原因反馈；旧个人模板按单人队处理。
+- 正式提交作品后锁定团队名单；报名和投稿使用独立时间窗口。
 
-| 键 | 默认 | 说明 |
-|---|---|---|
-| contest.vote.totalLimit | 10 | 每人整个投票期总票数 |
-| contest.vote.dailyLimit | 5 | 每人每日票数 |
-| contest.vote.intervalSeconds | 3 | 两次投票最小间隔（防脚本） |
-| contest.review.syncUrl | 空 | 专家评审系统作品接收端点 |
-| contest.review.syncKey | 空 | 同步鉴权密钥 |
-| sys.user.initPassword | 123456 | 新建用户初始密码 |
+操作与升级详见 `docs/报名管理/使用与升级.md`。
 
-## 评审系统打通
+### 2.3 版本化评审方案
 
-作品提交后自动 POST 到 `contest.review.syncUrl`，载荷：
-```json
-{ "key": "同步密钥", "works": [{ "workName": "...", "leaderNo": "组长学号",
-  "teacherName": "任课老师", "track": "A", "direction": "...",
-  "demoUrl": "...", "materialUrl": "...", "shareCode": "...", "projectId": 1 }] }
+- 默认提供 A/B 赛道，可扩展至 Z；已有作品的赛道不能停用。
+- 提供 AI 创意、AI 应用、AI 教学、AI 科研和通用创新五类模板，也可保存校本模板。
+- 每场赛事、每条赛道可配置 1–30 个评分维度，总分为100分。
+- 支持平均分、去一高一低、专家类别加权；投票可按配置参与综合成绩。
+- 材料缺失支持零分、剩余维度折算或退回补充；补交后须复评。
+- 首份评分后锁定该赛道规则；历史已开评赛道保留兼容方案，不重算历史成绩。
+- 支持盲评字段白名单、指导教师回避、评分修订快照、分差复核、定稿和管理员填写原因重开。
+- 自动划奖先预览再应用，排除待复核和取消资格作品，每部作品最多一个奖项。
+
+详见 `docs/评审方案/使用与升级.md`。
+
+### 2.4 管理后台
+
+- 学校与赛事：维护租户、赛事及学校/赛事管理员授权。
+- 报名管理：报名方式、团队规则、整队导入、名单审核、成员激活和变更审核。
+- 赛程、作品、投票、播客、奖项、公示和动态表单管理。
+- 评审方案、专家分组、作品分配、评分复核、定稿、重开和自动划奖。
+- 系统管理：用户、角色、菜单、字典、参数、公告、日志和定时任务。
+
+## 3. 多学校与多赛事隔离
+
+- `biz_school` 表示学校，`biz_contest_event` 表示学校下属赛事。
+- 业务对象同时携带 `school_id` 和 `contest_id`。
+- 请求通过 `X-School-Code`、`X-Contest-Code` 选择上下文；未传时使用 `default/default` 兼容旧数据。
+- 系统管理员可跨校，学校管理员管理本校赛事，赛事管理员仅管理获授权赛事。
+- Redis 键包含学校ID和赛事ID；对象存储目录为 `contest/<学校编码>/<赛事编码>/`。
+- 空赛事、空学校才允许删除。
+
+**配置边界：** 当前 SSO 等部分参数仍为全局 `sys_config`，共享多校且各校使用不同认证中心时，不能简单理解为“每校各填一套参数即可”。此种场景应先完成租户级认证配置和账号命名空间设计。
+
+## 4. 技术架构
+
+- 后端：RuoYi 3.9.2、Spring Boot 3.5.16、Java 17、Spring Security、MyBatis、部分新服务使用 JdbcTemplate。
+- 前端：Vue 2.6、Element UI 2.15、Vue Router、Vuex。
+- 数据：MySQL 8、Redis；MySQL 为投票与评分事实源。
+- 文件：支持本地联调和阿里云 OSS 浏览器分片直传。
+- 部署：Nginx、systemd；支持共享登录、共享赛程缓存、健康检查和优雅停机。
+- 当前仍为模块化单体，不是微服务系统。
+
+### 投票一致性
+
+投票成功响应前同步写入 MySQL 明细；Redis 负责跨实例去重、额度、计数和排行榜。定时任务仅同步作品冗余票数，冷启动从数据库重建投票状态。**旧文档中的“每2秒异步批量落票”已废弃。**
+
+## 5. 数据库初始化与升级
+
+全新数据库按顺序执行12个脚本，均使用 `utf8mb4`：
+
+```text
+ry_20261117 → quartz → contest → review → roles → sso → upload
+→ tenant → registration → team → review_plan → captain
 ```
-字段对齐专家评审系统导入表（作品名称/组长学号/评审老师姓名/演示地址/过程材料链接）。
-**待办**：在专家评审系统（QwenWork Pages）侧增加对应接收端点，把作品写入评审池；
-配置好 URL/密钥后，门户「作品管理 → 同步评审」可手动补推。
 
-## 高并发设计（5000 人同时在线口径）
+存量库只补未执行的一次性增量脚本，禁止重跑基础建表脚本：
 
-- 投票全程 Redis 原子操作（INCR/SADD/ZSET），每 2 秒批量落库，每 30 秒回写冗余计数
-- 防刷：每人每作品 1 票（SET 去重）+ 每日/总上限 + 最小间隔 + IP/设备指纹记录
-- 赛程列表 30 秒本地缓存；作品可投票性 1 小时 Redis 缓存
-- 排行榜直接读 Redis ZSET，不查库
-- Druid 连接池 50，生产 MySQL max_connections=600、buffer_pool 2G
-- 前端静态资源由 Nginx 直出，建议加 CDN
-
-## 实测验证结果（本机已通过）
-
-| 项目 | 结果 |
+| 当前状态 | 需要追加 |
 |---|---|
-| 后端编译 | 8 模块全部 BUILD SUCCESS（含 ruoyi-contest 业务模块） |
-| 全链路用例 `test/e2e-test.mjs` | **49 通过 / 0 失败**（登录/参赛确认/投稿/重名与必填校验/广场/分享码/材料/投票/撤回/收藏/播客/公示/动态表单热配置/权限边界/数据清理） |
-| 并发压测 `test/load-test.mjs` | **全部通过**：500 并发混合读 2500 请求 0 错误（p50≈114ms / p95≈373ms / p99≈498ms）；200 用户同时投票 0 丢失（Redis 计数=200，DB 落库=200）；200 并发重复投票全部拒绝 |
+| 已有 tenant、无报名模块 | registration → team → review_plan → captain |
+| 已有 registration | team → review_plan → captain |
+| 已有 team | review_plan → captain |
+| 已有 team、review_plan | captain |
 
-> 本机压测口径为 500 并发读 + 200 并发投票。**5000 人同时在线需在云服务器（4核8G+Redis）复测**，架构已按该口径设计（见上）。
+升级前备份，升级后核对未归队作品：
 
-复跑：
+```sql
+select school_id, contest_id, project_id, user_id
+from biz_project where team_id is null and del_flag='0';
+```
+
+注意：`bin/run-local.sh` 当前首次建库清单尚未追加 `captain.sql`，使用该脚本建全新本地库后需补执行一次；已有本地库不会自动迁移。
+
+## 6. 本地开发与验证
+
+依赖：JDK 17、Maven 3.9、MySQL 8、Redis、Node.js。
+
 ```bash
-node test/e2e-test.mjs http://localhost:8080
-node test/load-test.mjs http://localhost:8080
+# 后端测试
+mvn -pl ruoyi-admin -am test
+
+# 后端运行
+java -DLOG_PATH=./logs -jar ruoyi-admin/target/ruoyi-admin.jar
+
+# 前端
+cd ruoyi-ui
+npm install
+NODE_OPTIONS=--openssl-legacy-provider npm run dev
+NODE_OPTIONS=--openssl-legacy-provider npm run build:prod
+
+# 本地静态预览
+node ../bin/serve-portal.mjs 8090
 ```
 
-## 本地开发
+### 2026-12-20 当前构建验证
 
-```bash
-# 依赖（macOS）：JDK17 + Maven + MySQL + Redis
-# MySQL root 密码设为 123456，新库按报名管理升级说明的顺序导入 SQL
-# （导入务必加 --default-character-set=utf8mb4，否则中文乱码）
+- Java 单元测试：**31项通过，0失败，0错误，0跳过**。
+- 后端 `mvn -pl ruoyi-admin -am test`：8个模块构建成功。
+- 前端 `npm run build:prod`：成功；存在资源体积警告。
+- `deploy.sh`、`deploy-binary.sh`、`run-local.sh` 及 `test/*.mjs`：语法检查通过。
 
-# 后端 :8080
-bash bin/run-local.sh
-# 或：java -DLOG_PATH=./logs -jar ruoyi-admin/target/ruoyi-admin.jar
+这些结果不代替团队报名、评审方案、真实 OSS、学校 SSO 和云端容量的端到端验收。历史“49项”“200条”“257项”等结果只对应各自历史版本。
 
-# 前端两种方式：
-# 1) 开发模式（热更新）
-cd ruoyi-ui && NODE_OPTIONS=--openssl-legacy-provider npm run dev
-# 2) 预览已构建的 dist（静态 + /prod-api 代理到 8080）
-node bin/serve-portal.mjs 8090     # 访问 http://localhost:8090
-```
+## 7. 部署
 
-## 生产部署
+部署路径分为：
 
-见 `deploy/云服务器购买清单.md` 与 `deploy/deploy.sh`（Ubuntu 一键部署）。
+- **轻量预构建包**：服务器无需编译，适合全新专用主机；使用独立数据库账号、低权限系统用户和本机回环监听。
+- **源码构建**：服务器安装 Maven/Node 并构建，参数和权限模型与轻量路径不同，不应混用说明。
 
-## 目录结构
+多实例必须统一 `TOKEN_SECRET`，每实例设置唯一 `INSTANCE_ID`；仅一个节点开启框架定时任务和备份。生产多实例必须使用 OSS，并配置：
 
-```
-contest-portal/
-├── ruoyi-admin/        启动入口（端口8080）
-├── ruoyi-contest/      ★大赛业务模块（本次新增）
-│   └── src/main/java/com/ruoyi/contest/
-│       ├── domain/     12个实体
-│       ├── mapper/     注解式MyBatis
-│       ├── service/    赛程/作品/投票/收藏/播客/表单/评审同步
-│       └── controller/ 门户公开+用户接口 / 管理端接口
-├── ruoyi-ui/           Vue2前端
-│   └── src/views/portal/   ★门户10页
-│   └── src/views/contest/  ★管理端7页
-├── sql/contest.sql     ★业务建表+初始数据+菜单
-└── deploy/             一键部署+购买清单
-```
+- `/healthz/live`：存活检查。
+- `/healthz/ready`：数据库、Redis、投票初始化、流量状态和高可用配置检查。
+- 摘流后再停止实例，保留优雅停机窗口。
+
+详见根目录 `docs/10-部署与发布方案.md` 和部署包内说明。
+
+## 8. 当前边界
+
+- 学校真实 SSO、生产 OSS、公网安全产品和目标容量需要外部资源联调。
+- 盲评只裁剪系统字段，不会自动清除视频和附件中的人名、校名等身份信息。
+- 旧 `test/*.mjs` 部分仍按个人参赛确认编写，不能未经验证直接作为当前团队版的通过证明。
+- 通用品牌已统一，当前云端私有试用环境仍需替换默认赛事名和框架演示公告。
