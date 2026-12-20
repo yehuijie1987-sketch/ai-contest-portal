@@ -5,6 +5,8 @@ import java.util.Date;
 /** 参赛确认 biz_contest_confirm */
 public class ContestConfirm {
     public Boolean needsActivation;
+    public Boolean credentialPending;
+    public Boolean initialAccount;
     public Long schoolId;
     public Long contestId;
     public Long teamId;

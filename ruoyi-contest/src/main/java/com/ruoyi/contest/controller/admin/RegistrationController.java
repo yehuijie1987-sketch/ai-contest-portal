@@ -29,6 +29,7 @@ public class RegistrationController extends BaseController {
     @Autowired private com.ruoyi.contest.service.TeamService teams;
 
     @Autowired private com.ruoyi.contest.service.RosterService roster;
+    @Autowired private com.ruoyi.contest.service.InitialCredentialService initialCredentials;
     public record Decision(boolean accept,String note) {}
     public record RuleInput(int min,int max,int works,int edit,com.ruoyi.contest.service.RosterService.Policy policy) {}
 
@@ -40,6 +41,25 @@ public class RegistrationController extends BaseController {
     @PostMapping("/applications/{id}")
     public AjaxResult decide(@PathVariable Long id,@RequestBody Decision d) {
         roster.decide(id,d.accept(),d.note());
+        return success();
+    }
+
+    @PreAuthorize("@ss.hasPermi('contest:registration:export')")
+    @Log(title="导出随机初始密码",businessType=BusinessType.EXPORT,isSaveRequestData=false,isSaveResponseData=false)
+    @PostMapping("/credentials/export")
+    public void exportCredentials(HttpServletResponse response) throws IOException {
+        var file=initialCredentials.export();
+        response.setContentType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+        response.setHeader("Content-Disposition","attachment; filename=initial-accounts.xlsx");
+        response.setHeader("Cache-Control","no-store");
+        response.getOutputStream().write(file.content());
+    }
+
+    @PreAuthorize("@ss.hasPermi('contest:registration:import')")
+    @Log(title="重新生成初始密码",businessType=BusinessType.UPDATE,isSaveRequestData=false,isSaveResponseData=false)
+    @PostMapping("/credentials/{userId}")
+    public AjaxResult regenerateCredential(@PathVariable Long userId) {
+        initialCredentials.regenerate(userId);
         return success();
     }
 
@@ -80,6 +100,7 @@ public class RegistrationController extends BaseController {
         info.put("events", mapper.events(getUserId(), getLoginUser().getUser().isAdmin()));
         info.put("schoolCode",getSchoolCode());
         info.put("contestCode",getContestCode());
+        info.put("pendingCredentials",initialCredentials.pendingCount());
         info.putAll(mapper.counts(getSchoolId(),getContestId()));
         return success(info);
     }

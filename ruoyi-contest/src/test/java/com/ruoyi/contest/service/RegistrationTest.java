@@ -34,8 +34,15 @@ class RegistrationTest {
     @Mock ISysUserService users;
     @Mock ISysConfigService config;
     @Mock TransactionTemplate tx;
+    @Mock SchoolAccountService schoolAccounts;
+    @Mock InitialCredentialService initialCredentials;
     @InjectMocks RegistrationImportService importer;
     @Spy @InjectMocks ContestService contest;
+
+    private SysUser student(long id,String login) {
+        SysUser user=new SysUser();user.setUserId(id);user.setUserName(login);user.setStatus("0");
+        SysRole role=new SysRole();role.setRoleId(5L);user.setRoles(List.of(role));return user;
+    }
 
     @Test void importOnlyRejectsSelfAndImportedIdentityCannotBeChanged() {
         try (var security = mockStatic(SecurityUtils.class)) {
@@ -71,7 +78,6 @@ class RegistrationTest {
     @Test void mixedFileCreatesOnlyBlankAccountsAndPreservesRowNumbers() throws Exception {
         when(registration.mode(1L,1L)).thenReturn("both");
         when(registration.studentRole()).thenReturn(5L);
-        when(config.selectConfigByKey("sys.user.initPassword")).thenReturn("mock-only");
         when(tx.execute(any())).thenAnswer(i -> i.<TransactionCallback<?>>getArgument(0).doInTransaction(null));
         SysUser existing = new SysUser();
         existing.setUserName("student");
@@ -80,9 +86,8 @@ class RegistrationTest {
         SysRole team = new SysRole();
         team.setRoleId(5L);
         existing.setRoles(List.of(team));
-        when(registration.accounts("student")).thenReturn(1);
-        when(users.selectUserByUserName("student")).thenReturn(existing);
-        doAnswer(i -> { i.<SysUser>getArgument(0).setUserId(8L); return 1; }).when(users).insertUser(any());
+        when(schoolAccounts.findExisting("student")).thenReturn(existing);
+        when(schoolAccounts.create("新建","008","",5L,null)).thenReturn(new SchoolAccountService.Account(student(8L,"s1_008"),true));
         ByteArrayOutputStream data = new ByteArrayOutputStream();
         try (var book = new XSSFWorkbook()) {
             var sheet = book.createSheet();
@@ -99,7 +104,7 @@ class RegistrationTest {
             assertEquals(2, result.get("imported"));
             assertEquals(1, result.get("created"));
             assertEquals(4, ((Map<?,?>)((List<?>)result.get("errors")).get(0)).get("row"));
-            verify(users).insertUser(argThat(u -> "s1_008".equals(u.getUserName())));
+            verify(schoolAccounts).create("新建","008","",5L,null);
             verify(confirms).insert(argThat(c -> c.userId == 7L && "007".equals(c.studentNo) && "import".equals(c.source)));
             verify(users,never()).updateUser(any());
         }
@@ -136,18 +141,15 @@ class RegistrationTest {
 
     @Test void previewDoesNotCreateAccountsAndNonFirstLeaderOwnsTeam() throws Exception {
         when(registration.mode(1L,1L)).thenReturn("both");
+        when(registration.studentRole()).thenReturn(5L);
         when(teams.rules()).thenReturn(new TeamService.Rules(1,5,1,1));
-        when(config.selectConfigByKey("sys.user.initPassword")).thenReturn("mock-only");
         when(tx.execute(any())).thenAnswer(i -> i.<TransactionCallback<?>>getArgument(0).doInTransaction(null));
         var sheet=teamSheet("否","是");
         assertEquals(2,importer.read(sheet,true).get("created"));
         verifyNoInteractions(users);
         verify(confirms,never()).insert(any());
-        doAnswer(i -> {
-            SysUser u=i.getArgument(0);
-            u.setUserId("s1_001".equals(u.getUserName()) ? 10L : 11L);
-            return 1;
-        }).when(users).insertUser(any());
+        when(schoolAccounts.create("学生0","000","",5L,89L)).thenReturn(new SchoolAccountService.Account(student(11L,"s1_000"),true));
+        when(schoolAccounts.create("学生1","001","",5L,null)).thenReturn(new SchoolAccountService.Account(student(10L,"s1_001"),true));
         when(teams.create("测试队",10L)).thenReturn(89L);
         try (var security=mockStatic(SecurityUtils.class)) {
             var result=importer.read(sheet);

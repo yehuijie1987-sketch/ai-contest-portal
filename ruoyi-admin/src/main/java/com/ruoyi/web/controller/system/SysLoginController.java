@@ -115,8 +115,8 @@ public class SysLoginController
     // 检查初始密码是否提醒修改
     public boolean initPasswordIsModify(Date pwdUpdateDate)
     {
-        Integer initPasswordModify = Convert.toInt(configService.selectConfigByKey("sys.account.initPasswordModify"));
-        return initPasswordModify != null && initPasswordModify == 1 && pwdUpdateDate == null;
+        String value = configService.selectConfigByKey("sys.account.initPasswordModify");
+        return ("1".equals(value) || "true".equalsIgnoreCase(value)) && pwdUpdateDate == null;
     }
 
     // 检查密码是否过期

@@ -10,6 +10,7 @@ import org.springframework.stereotype.Component;
 import com.ruoyi.common.constant.CacheConstants;
 import com.ruoyi.common.constant.Constants;
 import com.ruoyi.common.constant.UserConstants;
+import com.ruoyi.common.core.service.LoginIdentityResolver;
 import com.ruoyi.common.core.domain.model.LoginUser;
 import com.ruoyi.common.core.redis.RedisCache;
 import com.ruoyi.common.exception.ServiceException;
@@ -48,6 +49,9 @@ public class SysLoginService
     @Autowired
     private ISysUserService userService;
 
+    @Autowired(required = false)
+    private LoginIdentityResolver loginIdentityResolver;
+
     @Autowired
     private ISysConfigService configService;
 
@@ -64,13 +68,15 @@ public class SysLoginService
     {
         // 验证码校验
         validateCaptcha(username, code, uuid);
+        // 本校学号/工号解析为内部唯一账号；管理员和已有登录名保持兼容
+        String loginName = loginIdentityResolver == null ? username : loginIdentityResolver.resolve(username);
         // 登录前置校验
-        loginPreCheck(username, password);
+        loginPreCheck(loginName, password);
         // 用户验证
         Authentication authentication = null;
         try
         {
-            UsernamePasswordAuthenticationToken authenticationToken = new UsernamePasswordAuthenticationToken(username, password);
+            UsernamePasswordAuthenticationToken authenticationToken = new UsernamePasswordAuthenticationToken(loginName, password);
             AuthenticationContextHolder.setContext(authenticationToken);
             // 该方法会去调用UserDetailsServiceImpl.loadUserByUsername
             authentication = authenticationManager.authenticate(authenticationToken);

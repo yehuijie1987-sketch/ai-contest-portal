@@ -2,8 +2,8 @@
   <div class="account-security">
     <div class="page-head p-reveal">
       <p class="p-eyebrow">ACCOUNT SECURITY · 账号安全</p>
-      <h1 class="p-display">修改登录密码</h1>
-      <p class="page-desc">为保护团队作品、评审任务和个人信息，请定期更新密码。</p>
+      <h1 class="p-display">{{ initial ? '首次登录请修改密码' : '修改登录密码' }}</h1>
+      <p class="page-desc">{{ initial ? '这是账号安全必需步骤，修改完成后才能使用团队、投稿和评审功能。' : '为保护团队作品、评审任务和个人信息，请定期更新密码。' }}</p>
     </div>
 
     <div class="p-card security-card p-reveal p-d1">
@@ -57,6 +57,9 @@ export default {
     }
   },
   computed: {
+    initial() {
+      return this.$route.query.initial === '1'
+    },
     isExpert() {
       return (store.getters.roles || []).includes('expert')
     },

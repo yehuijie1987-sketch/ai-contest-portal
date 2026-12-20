@@ -10,7 +10,8 @@ const user = {
     name: '',
     avatar: '',
     roles: [],
-    permissions: []
+    permissions: [],
+    isDefaultModifyPwd: false
   },
 
   mutations: {
@@ -31,6 +32,9 @@ const user = {
     },
     SET_PERMISSIONS: (state, permissions) => {
       state.permissions = permissions
+    },
+    SET_DEFAULT_MODIFY_PWD: (state, value) => {
+      state.isDefaultModifyPwd = !!value
     }
   },
 
@@ -68,6 +72,7 @@ const user = {
             commit('SET_ROLES', ['ROLE_DEFAULT'])
           }
           commit('SET_ID', user.userId)
+          commit('SET_DEFAULT_MODIFY_PWD', res.isDefaultModifyPwd)
           commit('SET_NAME', user.userName)
           commit('SET_AVATAR', avatar)
           resolve(res)

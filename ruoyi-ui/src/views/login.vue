@@ -3,12 +3,13 @@
     <el-form ref="loginForm" :model="loginForm" :rules="loginRules" class="login-form">
       <img src="/contest-mark.svg?v=ai-fold-1" class="login-logo" alt="" />
       <h3 class="title">{{ siteTitle }}</h3>
+      <p v-if="schoolName" class="school-name">{{ schoolName }}</p>
       <el-form-item prop="username">
         <el-input
           v-model="loginForm.username"
           type="text"
           auto-complete="off"
-          placeholder="账号"
+          placeholder="学号 / 工号 / 登录账号"
         >
           <svg-icon slot="prefix" icon-class="user" class="el-input__icon input-icon" />
         </el-input>
@@ -50,7 +51,7 @@
           <span v-if="!loading">登 录</span>
           <span v-else>登 录 中...</span>
         </el-button>
-        <el-button type="text" @click.prevent="activateVisible=true">队员账号激活</el-button>
+        <!-- 旧版激活链接仍可通过 activate=1 打开；新账号使用管理员导出的初始密码。 -->
         <div style="float: right;" v-if="register">
           <router-link class="link-type" :to="{ path: '/register', query: { redirect: redirect } }">立即注册</router-link>
         </div>
@@ -77,7 +78,6 @@
 import request from "@/utils/request";
 import { registrationInfo } from "@/api/contest/portal";
 import { getCodeImg } from "@/api/login";
-import { getConfigKey } from "@/api/system/config";
 import { ssoConfig } from "@/api/contest/sso";
 import Cookies from "js-cookie";
 import { encrypt, decrypt } from '@/utils/jsencrypt'
@@ -111,6 +111,7 @@ export default {
       activation: {key:'',password:''},
       register: false,
       siteTitle: process.env.VUE_APP_TITLE,
+      schoolName: "",
       // 学校 SSO
       ssoEnabled: false,
       ssoLoginUrl: "",
@@ -129,7 +130,10 @@ export default {
     this.getCode();
     this.getCookie();
     this.getSso();
-    registrationInfo().then(res => { this.register = !!res.data.canRegister; });
+    registrationInfo().then(res => {
+      this.register = !!res.data.canRegister
+      this.schoolName = res.data.schoolName || ''
+    });
   },
   methods: {
     getSso() {
@@ -185,15 +189,17 @@ export default {
             const roles = this.$store.getters.roles || [];
             const defaultPath = roles.includes("expert") ? "/portal/review" : "/portal/home";
             const go = () => this.$router.push({ path: this.redirect || defaultPath }).catch(()=>{});
-            const user = (res && res.user) || {};
-            // 首次登录强制修改初始密码（sys.account.initPasswordModify 开启且从未改过密码）
-            getConfigKey("sys.account.initPasswordModify").then(cfg => {
-              if (cfg.msg === "true" && user.pwdUpdateDate == null) {
-                this.$router.push({ path: "/user/profile", query: { activeTab: "resetPwd" } }).catch(()=>{});
-              } else {
-                go();
-              }
-            }).catch(go);
+            if (res.isDefaultModifyPwd) {
+              const portalUser = roles.includes('expert') || roles.includes('team');
+              this.$router.push({
+                path: portalUser ? '/portal/account-security' : '/user/profile',
+                query: portalUser
+                  ? { ...this.$route.query, initial: '1', redirect: this.redirect || defaultPath }
+                  : { activeTab: 'resetPwd' }
+              }).catch(()=>{});
+            } else {
+              go();
+            }
           }).catch(() => {
             this.loading = false;
             if (this.captchaEnabled) {
@@ -209,6 +215,7 @@ export default {
 
 <style scoped>
 .login-logo { display: block; width: 64px; margin: 0 auto 16px; }
+.school-name { margin: -8px 0 20px; text-align: center; color: var(--text-2); font-size: 14px; }
 .login-code, .register-code { float: right; width: 33%; height: 42px; }
 .login-code img, .register-code img { height: 100%; max-width: 100%; cursor: pointer; }
 .sso-btn { width: 100%; color: var(--ink); }

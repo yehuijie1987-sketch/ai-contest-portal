@@ -16,7 +16,7 @@ sleep 3
 # 首次建库（幂等判断）
 if ! mysql -uroot -p123456 -e "use contest_portal" >/dev/null 2>&1; then
   mysql -uroot -p123456 -e "CREATE DATABASE contest_portal DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci;"
-  for f in ry_20261117 quartz contest review roles sso upload tenant registration team review_plan; do
+  for f in ry_20261117 quartz contest review roles sso upload tenant registration team review_plan captain account_login; do
     mysql -uroot -p123456 --default-character-set=utf8mb4 contest_portal < sql/${f}.sql
   done
   echo "数据库初始化完成"

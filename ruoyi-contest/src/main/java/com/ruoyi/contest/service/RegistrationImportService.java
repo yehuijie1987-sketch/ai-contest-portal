@@ -14,8 +14,6 @@ import com.ruoyi.common.utils.SecurityUtils;
 import com.ruoyi.contest.domain.ContestConfirm;
 import com.ruoyi.contest.mapper.ContestConfirmMapper;
 import com.ruoyi.contest.mapper.RegistrationMapper;
-import com.ruoyi.system.service.ISysConfigService;
-import com.ruoyi.system.service.ISysUserService;
 import static com.ruoyi.contest.tenant.SchoolContext.*;
 
 @Service
@@ -25,9 +23,9 @@ public class RegistrationImportService {
     public static final String[] COLUMNS = {"登录账号", "真实姓名", "学号/工号", "学院", "手机号"};
     @Autowired private RegistrationMapper registration;
     @Autowired private ContestConfirmMapper confirms;
-    @Autowired private ISysUserService users;
-    @Autowired private ISysConfigService config;
     @Autowired private TransactionTemplate transaction;
+    @Autowired private SchoolAccountService schoolAccounts;
+    @Autowired private InitialCredentialService initialCredentials;
 
     @org.springframework.transaction.annotation.Transactional
     public void supplement(Long id,ContestConfirm input) {
@@ -40,7 +38,7 @@ public class RegistrationImportService {
         Long role=registration.studentRole();
         if (role==null) throw new ServiceException("请先启用参赛队伍角色");
         String login=input.userName==null ? "" : input.userName.strip();
-        add(new String[]{login,input.realName,input.studentNo,"",""},role,config.selectConfigByKey("sys.user.initPassword"),leader,null,false);
+        add(new String[]{login,input.realName,input.studentNo,"",""},role,leader,null,false);
     }
 
     private void checkMode() {
@@ -60,7 +58,6 @@ public class RegistrationImportService {
         if (file.isEmpty() || file.getSize() > 5 * 1024 * 1024) throw new ServiceException("请上传非空 Excel 文件，最大5 MB");
         Long role = registration.studentRole();
         if (role == null) throw new ServiceException("请先启用参赛队伍角色");
-        String password = config.selectConfigByKey("sys.user.initPassword");
         List<Map<String,Object>> errors = new ArrayList<>();
         int imported = 0, created = 0;
         try (InputStream in = file.getInputStream(); Workbook workbook = WorkbookFactory.create(in)) {
@@ -69,7 +66,7 @@ public class RegistrationImportService {
             DataFormatter fmt = new DataFormatter();
             Row header = sheet.getRow(0);
             if (header!=null && "团队名称".equals(fmt.formatCellValue(header.getCell(0)).strip()))
-                return importTeams(sheet,fmt,role,password,preview);
+                return importTeams(sheet,fmt,role,preview);
             for (int i=0; i<COLUMNS.length; i++) {
                 if (header == null || !COLUMNS[i].equals(fmt.formatCellValue(header.getCell(i)).strip()))
                     throw new ServiceException("表头不匹配，请使用报名名单模板，保留列名及顺序");
@@ -85,7 +82,7 @@ public class RegistrationImportService {
                         values[i] = fmt.formatCellValue(cell).strip();
                     }
                     if (Arrays.stream(values).allMatch(String::isEmpty)) continue;
-                    boolean added = transaction.execute(status -> add(values, role, password, null, values[1]+"队-"+values[2],preview));
+                    boolean added = transaction.execute(status -> add(values, role, null, values[1]+"队-"+values[2],preview));
                     if (added) created++;
                     imported++;
                 } catch (ServiceException e) {
@@ -103,7 +100,7 @@ public class RegistrationImportService {
 
     private record Member(int line,String[] cells,boolean invalid) {}
 
-    private Map<String,Object> importTeams(Sheet sheet,DataFormatter fmt,Long role,String password,boolean preview) {
+    private Map<String,Object> importTeams(Sheet sheet,DataFormatter fmt,Long role,boolean preview) {
         for (int i=0;i<5;i++) {
             String title=fmt.formatCellValue(sheet.getRow(0).getCell(i)).strip();
             if (i==4 && title.isEmpty() || i==2 && Set.of("学号","学号/工号").contains(title)) continue;
@@ -152,7 +149,7 @@ public class RegistrationImportService {
                     for (Member m:rows) {
                         String[] v=m.cells;
                         try {
-                            if (add(new String[]{v[4],v[1],v[2],"",""},role,password,leader,group.getKey(),preview)) added++;
+                            if (add(new String[]{v[4],v[1],v[2],"",""},role,leader,group.getKey(),preview)) added++;
                         } catch (ServiceException e) { throw new ServiceException("第"+m.line+"行："+e.getMessage()); }
                     }
                     return added;
@@ -167,7 +164,7 @@ public class RegistrationImportService {
         return Map.of("teams",groups.size()-errors.size(),"imported",imported,"created",created,"errors",errors);
     }
 
-    private boolean add(String[] values, Long role, String password, ContestConfirm leader, String title, boolean preview) {
+    private boolean add(String[] values, Long role, ContestConfirm leader, String title, boolean preview) {
         checkMode();
         ContestConfirm entry = new ContestConfirm();
         entry.realName = values[1];
@@ -180,34 +177,34 @@ public class RegistrationImportService {
         String login = values[0];
         boolean create = login.isEmpty();
         SysUser user;
+        boolean created=false;
         if (create) {
-            if (password == null || password.isBlank() || password.length() < 5 || password.length() > 20)
-                throw new ServiceException("请先设置有效的系统初始密码");
-            String account = "s" + getSchoolId() + "_" + entry.studentNo;
-            if (!account.matches("[a-zA-Z0-9_.-]{2,20}")) account = "s" + UUID.randomUUID().toString().replace("-", "").substring(0,16);
-            if (registration.accounts(account) != 0) throw new ServiceException("自动生成的账号已存在，请核实后明确填写登录账号");
-            if (preview) return true;
-            user = new SysUser();
-            user.setUserName(account);
-            user.setNickName(entry.realName.substring(0,Math.min(30,entry.realName.length())));
-            user.setStatus("0");
-            user.setCreateBy(SecurityUtils.getUsername());
-            user.setPassword(SecurityUtils.encryptPassword(password));
-            user.setRoleIds(new Long[]{role});
-            users.insertUser(user);
+            SysUser existing=schoolAccounts.findExisting(entry.studentNo);
+            if (preview) {
+                if (existing!=null) validateStudent(existing,role);
+                return existing==null;
+            }
+            var account=existing==null ? schoolAccounts.create(entry.realName,entry.studentNo,entry.college,role,leader==null?null:leader.teamId) : new SchoolAccountService.Account(existing,false);
+            user=account.user();
+            created=account.created();
+            validateStudent(user,role);
         } else {
-            if (registration.accounts(login) != 1) throw new ServiceException("登录账号不存在或不唯一，新建账号请留空");
-            user = users.selectUserByUserName(login);
-            if (user == null || !login.equals(user.getUserName()) || !"0".equals(user.getStatus()) || user.isAdmin()
-                    || user.getRoles() == null || user.getRoles().size() != 1 || !role.equals(user.getRoles().get(0).getRoleId()))
-                throw new ServiceException("请核对登录账号，仅允许匹配启用的学生账号");
-            if (confirms.selectByUserId(user.getUserId()) != null) throw new ServiceException("本赛事已有该账号的报名或退赛记录");
+            user=schoolAccounts.findExisting(login);
+            if (user == null) throw new ServiceException("登录账号不存在，新建账号请留空");
+            validateStudent(user,role);
         }
         if (preview) return false;
+        if (confirms.selectByUserId(user.getUserId()) != null) throw new ServiceException("本赛事已有该账号的报名或退赛记录");
         entry.userId = user.getUserId();
         entry.teamId = leader==null || leader.teamId==null ? teams.create(title,entry.userId) : leader.teamId;
+        if (created) initialCredentials.assignTeam(user.getUserId(),entry.teamId);
         if (leader!=null) leader.teamId=entry.teamId;
         confirms.insert(entry);
-        return create;
+        return created;
+    }
+
+    private void validateStudent(SysUser user,Long role) {
+        if (!"0".equals(user.getStatus()) || user.isAdmin() || user.getRoles()==null || user.getRoles().size()!=1 || !role.equals(user.getRoles().get(0).getRoleId()))
+            throw new ServiceException("请核对学号/工号或登录账号，仅允许匹配启用的学生账号");
     }
 }

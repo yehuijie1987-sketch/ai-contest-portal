@@ -21,12 +21,14 @@
 - 账号安全：队长、队员从门户个人信息进入，专家从评审工作台进入；运营和超级管理员使用后台个人中心，五类角色均可自助修改密码。
 - 专家工作台：仅查看本人评审组作品，按当前评审方案评分、修订和处理补交材料。
 
-### 2.2 团队报名与账号激活
+### 2.2 团队报名与初始账号
 
 - 每校每赛事可设置团队人数、作品上限、队员编辑权限、审核政策、同学院限制和指导教师规则。
 - 队长可一次填写队名、全体队员、指导教师、意向赛道和团队简介；支持草稿、预览、提交和撤回待审申请。
-- 队员已有账号时须明确关联；留空账号时可自动建号，由管理员发一次性激活码，队员自行设置密码。
-- 激活码保存摘要、24小时有效，重发后旧码失效。
+- 学生、教师从本校赛事入口直接使用学号/工号登录，系统内部按学校映射唯一账号；管理员等已有登录名保持兼容。
+- 队员已有账号时须明确关联，不重置或导出原密码；新队员自动建号并生成每人独立的随机初始密码。
+- 管理员按学校赛事批量导出新建未激活账号的初始密码表；导出后不可再次查看，遗失时只能重新生成。
+- 初始密码账号首次登录必须改密，改密前前端业务路由和后端业务接口均受限制；改密后初始密码失效。
 - Excel 整队导入支持预检、逐队事务和失败原因反馈；旧个人模板按单人队处理。
 - 正式提交作品后锁定团队名单；报名和投稿使用独立时间窗口。
 
@@ -79,21 +81,22 @@
 
 ## 5. 数据库初始化与升级
 
-全新数据库按顺序执行12个脚本，均使用 `utf8mb4`：
+全新数据库按顺序执行13个脚本，均使用 `utf8mb4`：
 
 ```text
 ry_20261117 → quartz → contest → review → roles → sso → upload
-→ tenant → registration → team → review_plan → captain
+→ tenant → registration → team → review_plan → captain → account_login
 ```
 
 存量库只补未执行的一次性增量脚本，禁止重跑基础建表脚本：
 
 | 当前状态 | 需要追加 |
 |---|---|
-| 已有 tenant、无报名模块 | registration → team → review_plan → captain |
-| 已有 registration | team → review_plan → captain |
-| 已有 team | review_plan → captain |
-| 已有 team、review_plan | captain |
+| 已有 tenant、无报名模块 | registration → team → review_plan → captain → account_login |
+| 已有 registration | team → review_plan → captain → account_login |
+| 已有 team | review_plan → captain → account_login |
+| 已有 team、review_plan | captain → account_login |
+| 已有 captain | account_login |
 
 升级前备份，升级后核对未归队作品：
 
@@ -102,7 +105,7 @@ select school_id, contest_id, project_id, user_id
 from biz_project where team_id is null and del_flag='0';
 ```
 
-注意：`bin/run-local.sh` 当前首次建库清单尚未追加 `captain.sql`，使用该脚本建全新本地库后需补执行一次；已有本地库不会自动迁移。
+`bin/run-local.sh` 已包含 captain 和 account_login；已有本地库仍需按实际上述增量手动迁移。
 
 ## 6. 本地开发与验证
 
@@ -127,11 +130,13 @@ node ../bin/serve-portal.mjs 8090
 
 ### 2026-12-20 当前构建验证
 
-- Java 单元测试：**31项通过，0失败，0错误，0跳过**。
+- Java 单元测试：**35项通过，0失败，0错误，0跳过**。
 - 后端 `mvn -pl ruoyi-admin -am test`：8个模块构建成功。
 - 前端 `npm run build:prod`：成功；存在资源体积警告。
 - `deploy.sh`、`deploy-binary.sh`、`run-local.sh` 及 `test/*.mjs`：语法检查通过。
 - 账号安全浏览器专项：五类角色18项断言通过、0失败，覆盖参赛用户与专家真实改密、错误旧密码拒绝、新密码登录和角色回跳。
+- 学号/工号账号模型专项：28项断言通过、0失败，覆盖队长提报建号、随机初始密码批量导出、一次性导出、重新生成、两校同学号隔离和改密前后端拦截。
+- 首次登录浏览器专项：7项断言通过、0失败，覆盖管理员导出界面、首次改密守卫和新密码进入门户。
 
 这些结果不代替团队报名、评审方案、真实 OSS、学校 SSO 和云端容量的端到端验收。历史“49项”“200条”“257项”等结果只对应各自历史版本。
 

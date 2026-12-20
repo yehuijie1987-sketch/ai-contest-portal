@@ -15,6 +15,21 @@ const isWhiteList = (path) => {
   return whiteList.some(pattern => isPathMatch(pattern, path))
 }
 
+const forceInitialPassword = (to, next) => {
+  if (!store.getters.isDefaultModifyPwd) return false
+  const portalUser = (store.getters.roles || []).some(r => r === 'team' || r === 'expert')
+  const path = portalUser ? '/portal/account-security' : '/user/profile'
+  if (to.path === path) return false
+  next({
+    path,
+    query: portalUser
+      ? { ...eventQuery, initial: '1', redirect: to.query.redirect || (portalUser && (store.getters.roles || []).includes('expert') ? '/portal/review' : '/portal/home') }
+      : { activeTab: 'resetPwd' },
+    replace: true
+  })
+  return true
+}
+
 router.beforeEach((to, from, next) => {
   if (Object.keys(eventQuery).some(k => to.query[k] !== eventQuery[k])) {
     return next({ path: to.path, query: { ...to.query, ...eventQuery }, hash: to.hash, replace: true })
@@ -22,6 +37,10 @@ router.beforeEach((to, from, next) => {
   NProgress.start()
   if (getToken()) {
     to.meta.title && store.dispatch('settings/setTitle', to.meta.title)
+    if (forceInitialPassword(to, next)) {
+      NProgress.done()
+      return
+    }
     /* has token*/
     if (to.path === '/login') {
       next({ path: '/' })
@@ -34,6 +53,7 @@ router.beforeEach((to, from, next) => {
         // 判断当前用户是否已拉取完user_info信息
         store.dispatch('GetInfo').then(() => {
           isRelogin.show = false
+          if (forceInitialPassword(to, next)) return
           store.dispatch('GenerateRoutes').then(accessRoutes => {
             // 根据roles权限生成可访问的路由表
             router.addRoutes(accessRoutes) // 动态添加可访问路由表

@@ -76,6 +76,9 @@
       <el-button v-hasPermi="['contest:registration:import']" type="primary" icon="el-icon-upload2"
         :disabled="!info.mode || info.mode === 'self' || busy" @click="openImport">导入名单</el-button>
       <el-button v-hasPermi="['contest:registration:export']" icon="el-icon-download" @click="exportRows">导出名单</el-button>
+      <el-button v-hasPermi="['contest:registration:export']" type="warning" icon="el-icon-key" :disabled="!info.pendingCredentials" @click="exportCredentials">
+        导出初始密码（{{ info.pendingCredentials || 0 }}）
+      </el-button>
     </div>
     <el-table v-if="tab === 'teams'" key="teams" v-loading="loading" :data="rows">
       <el-table-column label="团队名称" prop="teamName" min-width="140" />
@@ -102,7 +105,9 @@
       <el-table-column label="学号 / 工号" prop="studentNo" min-width="125" />
       <el-table-column label="登录账号" min-width="200"><template slot-scope="s">
         {{ s.row.userName }}
-        <el-button v-if="s.row.needsActivation && s.row.confirmStatus==='0'" v-hasPermi="['contest:registration:import']" type="text" @click="issue(s.row)">发激活码</el-button>
+        <el-button v-if="s.row.credentialPending && s.row.confirmStatus==='0'" v-hasPermi="['contest:registration:import']" type="text" @click="regenerate(s.row)">重新生成初始密码</el-button>
+        <span v-else-if="s.row.initialAccount && s.row.confirmStatus==='0'" class="credential-state">已导出，待首次改密</span>
+        <el-button v-else-if="s.row.needsActivation && s.row.confirmStatus==='0'" v-hasPermi="['contest:registration:import']" type="text" @click="issue(s.row)">旧版激活码</el-button>
       </template></el-table-column>
       <el-table-column label="学院" prop="college" min-width="120" />
       <el-table-column label="手机号" prop="phone" min-width="120" />
@@ -142,7 +147,7 @@
     <el-dialog :visible.sync="visible" title="导入报名名单" width="min(600px,94vw)" append-to-body :show-close="!busy" :close-on-click-modal="false" :close-on-press-escape="!busy">
       <strong>{{ info.schoolCode }} · {{ info.contestName }}</strong>
       <p>每人一行，队名可向下留空，每队一名组长（是 / 否）。已有学生请填写准确的登录账号，新学生留空自动建号。导入成功即完成报名，不受自主报名时段限制。</p>
-      <p>每批最多 1,000 行、5 MB。任一成员错误会跳过整队，不覆盖已有记录。请导出名单核对新账号，初始密码按平台设置分发。</p>
+      <p>每批最多 1,000 行、5 MB。任一成员错误会跳过整队，不覆盖已有记录。新账号由系统生成独立随机初始密码，请在成员管理中批量导出；已有账号保持原密码。</p>
       <el-button type="text" icon="el-icon-download" @click="download('contest/registration/template', {}, '报名导入模板.xlsx')">下载 Excel 模板</el-button>
       <input v-if="visible" type="file" accept=".xlsx,.xls" :disabled="busy" @change="choose" />
       <div v-if="result">
@@ -203,6 +208,17 @@ export default {
       const r=await request({url:root+'/activation/'+row.userId,method:'post'})
       const link=location.origin+'/login?'+new URLSearchParams({...eventQuery,activate:'1'})
       this.$alert('登录账号 '+row.userName+'　激活码 '+r.key+'　激活地址 '+link,'24 小时内有效，仅发送给本人')
+    },
+    async regenerate(row) {
+      await this.$confirm('重新生成后，此前导出的初始密码立即失效，需要重新导出。确认继续？','账号安全')
+      await request({url:root+'/credentials/'+row.userId,method:'post'})
+      await Promise.all([this.summary(),this.list()])
+      this.$message.success('已重新生成，请重新导出初始密码')
+    },
+    async exportCredentials() {
+      await this.$confirm('文件包含新建未激活账号的随机初始密码。导出后系统不再保留可导出的密文，请加密保管并仅通过学校受控渠道分发。','敏感信息导出')
+      await this.download('contest/registration/credentials/export', {}, this.info.contestName + '-新建账号初始密码.xlsx')
+      await Promise.all([this.summary(),this.list()])
     },
     async saveRules() {
       await request({ url: root + '/rules', method: 'put', data: this.rules })
@@ -290,6 +306,7 @@ export default {
 .bar a { color: var(--ink); }
 .counts { margin-bottom: 0; gap: 24px; }
 .counts b { font-size: 22px; color: var(--ink); }
+.credential-state { color: var(--text-3); font-size: 12px; margin-left: 8px; }
 .tools { margin-top: 22px; }
 .tools > .el-input { width: 240px; }
 .tools .el-select { width: 122px; }

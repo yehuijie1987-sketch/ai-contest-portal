@@ -56,6 +56,7 @@ export default {
       this.$refs["form"].validate(valid => {
         if (valid) {
           updateUserPwd(this.user.oldPassword, this.user.newPassword).then(response => {
+            this.$store.commit('SET_DEFAULT_MODIFY_PWD', false)
             this.$modal.msgSuccess("修改成功");
           });
         }

@@ -24,6 +24,7 @@ public class RosterService {
     @Autowired ContestConfirmMapper confirms;
     @Autowired ISysUserService users;
     @Autowired ReviewPlanService plans;
+    @Autowired SchoolAccountService schoolAccounts;
 
     public static class Policy {
         public boolean invitation, review, importEdit, advisorRequired, sameCollege, existingOnly, freezeAfterSubmit;
@@ -194,26 +195,19 @@ public class RosterService {
         return state;
     }
 
-    private Long resolve(Person m) {
+    private Long resolve(Person m,Long teamId) {
         Long role=reg.studentRole();
         check(role!=null,"请启用参赛队伍角色");
-        if (!m.userName.isEmpty()) {
-            SysUser u=users.selectUserByUserName(m.userName);
-            check(u!=null && m.userName.equals(u.getUserName()) && reg.accounts(m.userName)==1 && !u.isAdmin() &&
-                "0".equals(u.getStatus()) && u.getRoles().size()==1 && role.equals(u.getRoles().get(0).getRoleId()),"请核对已有学生登录账号");
-            check(confirms.selectByUserId(u.getUserId())==null,"已有账号已报名或退赛");
-            return u.getUserId();
+        SysUser u;
+        if (!m.userName.isEmpty()) u=schoolAccounts.findExisting(m.userName);
+        else {
+            var account=schoolAccounts.create(m.realName,m.studentNo,m.college,role,teamId);
+            u=account.user();
+            m.userName=u.getUserName();
         }
-        SysUser u=new SysUser();
-        m.userName="s"+UUID.randomUUID().toString().replace("-","").substring(0,16);
-        u.setUserName(m.userName);
-        u.setNickName(m.realName.substring(0,Math.min(30,m.realName.length())));
-        u.setStatus("0");
-        u.setCreateBy("team-registration");
-        u.setPassword(SecurityUtils.encryptPassword(UUID.randomUUID().toString()));
-        u.setRoleIds(new Long[]{role});
-        users.insertUser(u);
-        db.update("insert into biz_roster_activation(user_id,school_id,contest_id) values(?,?,?)",u.getUserId(),getSchoolId(),getContestId());
+        check(u!=null && "0".equals(u.getStatus()) && !u.isAdmin() && u.getRoles()!=null && u.getRoles().size()==1 && role.equals(u.getRoles().get(0).getRoleId()),
+            "请核对学生身份或已有登录账号");
+        check(confirms.selectByUserId(u.getUserId())==null,"已有账号已报名或退赛");
         return u.getUserId();
     }
     private void apply(Long uid,Form f,Map<Long,Person> old,boolean imported) {
@@ -222,7 +216,7 @@ public class RosterService {
         db.update("update biz_team set team_name=?,details=?,roster_version=roster_version+1"+SCOPE+" and team_id=?",
             f.teamName,JSON.toJSONString(details),getSchoolId(),getContestId(),f.teamId);
         for (Person m:f.members) {
-            if (m.userId==null) m.userId=resolve(m);
+            if (m.userId==null) m.userId=resolve(m,f.teamId);
             if (old.remove(m.userId)==null) {
                 ContestConfirm entry=new ContestConfirm();
                 entry.teamId=f.teamId; entry.userId=m.userId; entry.realName=m.realName; entry.studentNo=m.studentNo;
