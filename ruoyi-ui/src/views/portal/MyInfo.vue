@@ -12,6 +12,12 @@
     </div>
 
     <div class="p-card block p-reveal p-d2">
+      <div class="p-section-head"><h2>账号安全</h2></div>
+      <p>定期修改登录密码，保护团队作品和个人信息。</p>
+      <router-link to="/portal/account-security" class="p-btn p-btn-sm">修改密码</router-link>
+    </div>
+
+    <div class="p-card block p-reveal p-d2">
       <div class="p-section-head"><h2>我的收藏</h2><span class="p-en">Favorites</span></div>
       <el-table :data="favorites" size="small">
         <el-table-column label="作品">

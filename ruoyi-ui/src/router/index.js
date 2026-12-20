@@ -111,6 +111,7 @@ export const constantRoutes = [
       { path: 'my-works', component: () => import('@/views/portal/MyWorks'), name: 'PortalMyWorks', meta: { title: '我的作品', requireAuth: true } },
       { path: 'registration', component: () => import('@/views/portal/Registration'), name: 'PortalRegistration', meta: { title: '赛事报名', requireAuth: true } },
       { path: 'my-info', component: () => import('@/views/portal/MyInfo'), name: 'PortalMyInfo', meta: { title: '个人信息', requireAuth: true } },
+      { path: 'account-security', component: () => import('@/views/portal/AccountSecurity'), name: 'PortalAccountSecurity', meta: { title: '账号安全', requireAuth: true } },
       { path: 'review', component: () => import('@/views/portal/review/Workbench'), name: 'ExpertWorkbench', meta: { title: '专家评审', requireAuth: true } }
     ]
   }

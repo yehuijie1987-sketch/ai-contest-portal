@@ -1,8 +1,11 @@
 <template>
   <div class="workbench">
     <div class="wb-head p-reveal">
-      <p class="p-eyebrow">EXPERT CONSOLE · 专家评审工作台</p>
-      <h1 class="p-display">你好，{{ expert.realName || '专家' }} <small v-if="expert.groupName">· {{ expert.groupName }}</small></h1>
+      <div>
+        <p class="p-eyebrow">EXPERT CONSOLE · 专家评审工作台</p>
+        <h1 class="p-display">你好，{{ expert.realName || '专家' }} <small v-if="expert.groupName">· {{ expert.groupName }}</small></h1>
+      </div>
+      <router-link to="/portal/account-security" class="p-btn p-btn-sm p-btn-ghost account-security-link">账号安全</router-link>
     </div>
 
     <div class="wb-grid">
@@ -153,7 +156,9 @@ export default {
 
 <style scoped>
 .workbench { display: flex; flex-direction: column; gap: var(--sp-5); }
+.wb-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: var(--sp-4); }
 .wb-head .p-eyebrow { margin: 0 0 var(--sp-3); }
+.account-security-link { flex: none; text-decoration: none; }
 .wb-head h1 { font-size: 26px; margin: 0; }
 .wb-head small { font-size: 15px; color: var(--neon-cyan); font-weight: 600; }
 .wb-grid { display: grid; grid-template-columns: 280px 1fr; gap: var(--sp-5); align-items: start; }
