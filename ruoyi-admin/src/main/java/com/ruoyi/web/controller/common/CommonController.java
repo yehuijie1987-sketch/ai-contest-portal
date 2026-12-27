@@ -141,7 +141,9 @@ public class CommonController
     {
         if (isContestUploadResource(resource))
         {
-            response.sendError(HttpServletResponse.SC_FORBIDDEN, "比赛上传文件请使用受控在线预览");
+            response.setStatus(HttpServletResponse.SC_FORBIDDEN);
+            response.setContentType("application/json;charset=UTF-8");
+            response.getWriter().write("{\"code\":403,\"msg\":\"比赛上传文件请使用受控在线预览\"}");
             return;
         }
         try
