@@ -231,7 +231,7 @@ public class RosterService {
             confirms.deleteByUser(removed);
         }
         Person leader=f.members.get(0);
-        db.update("update biz_project set leader_name=?,leader_no=?,revision=revision+1"+SCOPE+" and team_id=? and status in ('draft','rejected')",
+        db.update("update biz_project set leader_name=?,leader_no=?,revision=revision+1"+SCOPE+" and team_id=? and status in ('draft','returned')",
             leader.realName,leader.studentNo,getSchoolId(),getContestId(),f.teamId);
     }
     public List<Map<String,Object>> history() {

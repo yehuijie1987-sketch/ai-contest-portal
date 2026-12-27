@@ -16,6 +16,7 @@ public class ExpertWorkView {
     public String direction;
     public String summary;
     public String demoUrl;
+    public String workUrl;
     public String materialUrl;
     public String coverUrl;
     public String status;
@@ -29,7 +30,7 @@ public class ExpertWorkView {
     public static ExpertWorkView from(Project p) {
         ExpertWorkView r = new ExpertWorkView();
         r.projectId = p.projectId; r.projectName = p.projectName; r.track = p.track;
-        r.direction = p.direction; r.summary = p.summary; r.demoUrl = p.demoUrl;
+        r.direction = p.direction; r.summary = p.summary; r.demoUrl = p.demoUrl; r.workUrl = p.workUrl;
         r.materialUrl = p.materialUrl; r.coverUrl = p.coverUrl; r.status = p.status;
         r.reviewStatus = p.reviewStatus; r.reviewGroupId = p.reviewGroupId;
         r.submitTime = p.submitTime; r.voteCount = p.voteCount; r.viewCount = p.viewCount;

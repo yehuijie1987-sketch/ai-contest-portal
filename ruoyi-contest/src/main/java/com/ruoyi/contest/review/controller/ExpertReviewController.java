@@ -25,7 +25,7 @@ public class ExpertReviewController extends BaseController {
     @GetMapping("/materials/{id}")
     public AjaxResult materials(@PathVariable Long id) {
         blindReviewService.workForExpert(SecurityUtils.getUserId(),id);
-        return success(materials.selectByProject(id).stream().map(m->m.fileUrl).toList());
+        return success(materials.selectByProject(id));
     }
 
     @GetMapping("/me")

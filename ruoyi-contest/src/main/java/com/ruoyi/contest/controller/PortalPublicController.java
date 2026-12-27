@@ -61,6 +61,7 @@ public class PortalPublicController extends BaseController {
         List<SysNotice> notices = noticeService.selectNoticeList(q);
         data.put("notices", notices.size() > 5 ? notices.subList(0, 5) : notices);
         data.put("ranking", voteService.ranking(10));
+        data.put("worksEnabled", contestService.worksEnabled());
         return success(data);
     }
 
@@ -84,12 +85,14 @@ public class PortalPublicController extends BaseController {
     /** 作品广场（分页） */
     @GetMapping("/works")
     public TableDataInfo works(Project query) {
+        if (!contestService.worksEnabled()) throw new com.ruoyi.common.exception.ServiceException("作品广场未开放");
         startPage();
         return getDataTable(projectService.plaza(query));
     }
 
     @GetMapping("/works/{id}")
     public AjaxResult workDetail(@PathVariable Long id) {
+        if (!contestService.worksEnabled()) return AjaxResult.error(404, "作品广场未开放");
         try {
             return success(projectService.detail(id, null));
         } catch (com.ruoyi.common.exception.ServiceException e) {
@@ -99,6 +102,7 @@ public class PortalPublicController extends BaseController {
 
     @GetMapping("/works/s/{code}")
     public AjaxResult workByCode(@PathVariable String code) {
+        if (!contestService.worksEnabled()) return AjaxResult.error(404, "作品广场未开放");
         try {
             return success(projectService.byShareCode(code, null));
         } catch (com.ruoyi.common.exception.ServiceException e) {

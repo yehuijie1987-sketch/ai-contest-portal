@@ -32,9 +32,9 @@ public class ResourcesConfig implements WebMvcConfigurer
     @Override
     public void addResourceHandlers(ResourceHandlerRegistry registry)
     {
-        /** 本地文件上传路径 */
-        registry.addResourceHandler(Constants.RESOURCE_PREFIX + "/**")
-                .addResourceLocations("file:" + RuoYiConfig.getProfile() + "/");
+        /** 仅头像可匿名静态读取；比赛上传文件统一经受控预览接口鉴权。 */
+        registry.addResourceHandler(Constants.RESOURCE_PREFIX + "/avatar/**")
+                .addResourceLocations("file:" + RuoYiConfig.getProfile() + "/avatar/");
 
         /** swagger配置 */
         registry.addResourceHandler("/swagger-ui/**")

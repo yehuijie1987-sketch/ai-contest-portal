@@ -21,9 +21,11 @@ public class Project {
     public String summary;
     public String coverUrl;
     public String demoUrl;
+    public String workUrl;
     public String materialUrl;
     public String formData;
     public String status;
+    public String returnReason;
     public Integer voteCount;
     public Integer favoriteCount;
     public Integer viewCount;
@@ -77,12 +79,16 @@ public class Project {
     public void setCoverUrl(String coverUrl) { this.coverUrl = coverUrl; }
     public String getDemoUrl() { return demoUrl; }
     public void setDemoUrl(String demoUrl) { this.demoUrl = demoUrl; }
+    public String getWorkUrl() { return workUrl; }
+    public void setWorkUrl(String workUrl) { this.workUrl = workUrl; }
     public String getMaterialUrl() { return materialUrl; }
     public void setMaterialUrl(String materialUrl) { this.materialUrl = materialUrl; }
     public String getFormData() { return formData; }
     public void setFormData(String formData) { this.formData = formData; }
     public String getStatus() { return status; }
     public void setStatus(String status) { this.status = status; }
+    public String getReturnReason() { return returnReason; }
+    public void setReturnReason(String returnReason) { this.returnReason = returnReason; }
     public Integer getVoteCount() { return voteCount; }
     public void setVoteCount(Integer voteCount) { this.voteCount = voteCount; }
     public Integer getFavoriteCount() { return favoriteCount; }

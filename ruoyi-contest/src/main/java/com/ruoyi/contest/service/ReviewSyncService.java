@@ -51,6 +51,7 @@ public class ReviewSyncService {
         work.put("direction", p.direction);
         work.put("summary", p.summary);
         work.put("demoUrl", p.demoUrl);
+        work.put("workUrl", p.workUrl);
         work.put("materialUrl", p.materialUrl);
         Map<String, Object> body = new HashMap<>();
         body.put("key", key);

@@ -44,7 +44,14 @@ public class ContestService {
         info.put("open", self && stageActive("register"));
         info.put("canRegister", self && "true".equals(config.selectConfigByKey("sys.account.registerUser")));
         info.put("submitOpen", stageActive("submit"));
+        info.put("worksEnabled", worksEnabled());
         return info;
+    }
+
+    /** 作品广场及公开作品资源开关，默认开启。 */
+    public boolean worksEnabled() {
+        String value = config.selectConfigByKey("contest.portal.worksEnabled");
+        return !"false".equalsIgnoreCase(value) && !"0".equals(value);
     }
 
     private String stageCacheKey() {

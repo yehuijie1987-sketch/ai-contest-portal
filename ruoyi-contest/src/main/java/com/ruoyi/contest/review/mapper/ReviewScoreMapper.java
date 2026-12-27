@@ -28,6 +28,15 @@ public interface ReviewScoreMapper {
             "where p.school_id=#{schoolId} and p.contest_id=#{contestId} and s.project_id=#{projectId} order by s.expert_id")
     List<ReviewScore> selectByProjectWithSchool(@Param("projectId") Long projectId, @Param("schoolId") Long schoolId, @Param("contestId") Long contestId);
 
+    default int countEffectiveByProject(Long projectId) {
+        return countEffectiveByProjectWithSchool(projectId, SchoolContext.getSchoolId(), SchoolContext.getContestId());
+    }
+
+    @Select("select count(*) from biz_review_score s join biz_project p on p.project_id=s.project_id " +
+            "where p.school_id=#{schoolId} and p.contest_id=#{contestId} and p.del_flag='0' " +
+            "and s.project_id=#{projectId} and s.total is not null")
+    int countEffectiveByProjectWithSchool(@Param("projectId") Long projectId, @Param("schoolId") Long schoolId, @Param("contestId") Long contestId);
+
     default List<ReviewScore> selectByExpert(Long expertId) {
         return selectByExpertWithSchool(expertId, SchoolContext.getSchoolId(), SchoolContext.getContestId());
     }

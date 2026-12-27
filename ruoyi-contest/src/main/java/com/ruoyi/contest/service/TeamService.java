@@ -123,7 +123,7 @@ public class TeamService {
     }
 
     private boolean locked(Long id) {
-        return count(id,"biz_project"," and del_flag='0' and status not in ('draft','rejected')")>0;
+        return count(id,"biz_project"," and del_flag='0' and status not in ('draft','returned')")>0;
     }
 
     public void requireMutable(Long id) {

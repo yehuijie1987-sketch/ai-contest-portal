@@ -2,6 +2,7 @@ package com.ruoyi.web.controller.common;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.net.URI;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.slf4j.Logger;
@@ -138,6 +139,11 @@ public class CommonController
     public void resourceDownload(String resource, HttpServletRequest request, HttpServletResponse response)
             throws Exception
     {
+        if (isContestUploadResource(resource))
+        {
+            response.sendError(HttpServletResponse.SC_FORBIDDEN, "比赛上传文件请使用受控在线预览");
+            return;
+        }
         try
         {
             if (!FileUtils.checkAllowDownload(resource))
@@ -157,6 +163,21 @@ public class CommonController
         catch (Exception e)
         {
             log.error("下载文件失败", e);
+        }
+    }
+
+    /** 相对路径、绝对 URL 和协议相对 URL 均按 URI 路径识别，失败时保守拦截。 */
+    private static boolean isContestUploadResource(String resource)
+    {
+        if (resource == null) return false;
+        try
+        {
+            String path = URI.create(resource.trim()).getPath();
+            return path != null && path.startsWith("/profile/upload/");
+        }
+        catch (Exception e)
+        {
+            return resource.contains("/profile/upload/");
         }
     }
 }

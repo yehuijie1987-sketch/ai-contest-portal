@@ -9,7 +9,7 @@ import com.ruoyi.contest.tenant.SchoolContext;
 public interface ProjectMapper {
 
     String COLS = "team_id,revision,school_id, contest_id, project_id, project_name, share_code, user_id, leader_name, leader_no, team_members, track, direction, teacher_name, " +
-            "summary, cover_url, demo_url, material_url, form_data, status, vote_count, favorite_count, view_count, shelf_status, " +
+            "summary, cover_url, demo_url, work_url, material_url, form_data, status, return_reason, vote_count, favorite_count, view_count, shelf_status, " +
             "submit_time, review_sync_status, review_sync_time, review_group_id, review_status, dq_reason, final_score, del_flag, create_by, create_time, update_by, update_time, remark";
 
     default List<Project> selectList(Project query) {
@@ -62,9 +62,9 @@ public interface ProjectMapper {
     }
 
     @Insert("insert into biz_project (team_id,school_id, contest_id, project_name, share_code, user_id, leader_name, leader_no, team_members, track, direction, teacher_name, " +
-            "summary, cover_url, demo_url, material_url, form_data, status, create_by, create_time, remark) " +
+            "summary, cover_url, demo_url, work_url, material_url, form_data, status, create_by, create_time, remark) " +
             "values (#{project.teamId},#{schoolId}, #{contestId}, #{project.projectName}, #{project.shareCode}, #{project.userId}, #{project.leaderName}, #{project.leaderNo}, #{project.teamMembers}, #{project.track}, #{project.direction}, #{project.teacherName}, " +
-            "#{project.summary}, #{project.coverUrl}, #{project.demoUrl}, #{project.materialUrl}, #{project.formData}, #{project.status}, #{project.createBy}, sysdate(), #{project.remark})")
+            "#{project.summary}, #{project.coverUrl}, #{project.demoUrl}, #{project.workUrl}, #{project.materialUrl}, #{project.formData}, #{project.status}, #{project.createBy}, sysdate(), #{project.remark})")
     @Options(useGeneratedKeys = true, keyProperty = "project.projectId")
     int insertBySchool(@Param("project") Project project, @Param("schoolId") Long schoolId, @Param("contestId") Long contestId);
 
@@ -84,6 +84,7 @@ public interface ProjectMapper {
             "<if test='project.summary != null'>summary = #{project.summary},</if>" +
             "<if test='project.coverUrl != null'>cover_url = #{project.coverUrl},</if>" +
             "<if test='project.demoUrl != null'>demo_url = #{project.demoUrl},</if>" +
+            "<if test='project.workUrl != null'>work_url = #{project.workUrl},</if>" +
             "<if test='project.materialUrl != null'>material_url = #{project.materialUrl},</if>" +
             "<if test='project.formData != null'>form_data = #{project.formData},</if>" +
             "<if test='project.status != null'>status = #{project.status},</if>" +
@@ -97,6 +98,42 @@ public interface ProjectMapper {
             "revision=revision+1, update_by = #{project.updateBy}, update_time = sysdate()" +
             "</set> where project_id = #{project.projectId} and school_id = #{schoolId} and contest_id = #{contestId} and del_flag='0' <if test='project.revision != null'>and revision=#{project.revision}</if></script>")
     int updateBySchool(@Param("project") Project project, @Param("schoolId") Long schoolId, @Param("contestId") Long contestId);
+
+    default int markSubmitted(Project project) {
+        return markSubmittedBySchool(project, SchoolContext.getSchoolId(), SchoolContext.getContestId());
+    }
+
+    @Update("update biz_project set status='submitted', submit_time=sysdate(), return_reason=null, " +
+            "revision=revision+1, update_by=#{project.updateBy}, update_time=sysdate() " +
+            "where project_id=#{project.projectId} and school_id=#{schoolId} and contest_id=#{contestId} " +
+            "and del_flag='0' and revision=#{project.revision} and status in ('draft','returned')")
+    int markSubmittedBySchool(@Param("project") Project project, @Param("schoolId") Long schoolId, @Param("contestId") Long contestId);
+
+    default int withdraw(Long projectId, Integer revision, String updateBy) {
+        return withdrawBySchool(projectId, revision, updateBy, SchoolContext.getSchoolId(), SchoolContext.getContestId());
+    }
+
+    @Update("update biz_project set status='draft', submit_time=null, return_reason=null, " +
+            "review_sync_status='0', review_sync_time=null, revision=revision+1, update_by=#{updateBy}, update_time=sysdate() " +
+            "where project_id=#{projectId} and school_id=#{schoolId} and contest_id=#{contestId} and del_flag='0' " +
+            "and revision=#{revision} and status='submitted' and review_group_id is null and final_score is null " +
+            "and not exists (select 1 from biz_review_score s where s.project_id=biz_project.project_id " +
+            "and s.school_id=#{schoolId} and s.contest_id=#{contestId} and s.total is not null)")
+    int withdrawBySchool(@Param("projectId") Long projectId, @Param("revision") Integer revision,
+            @Param("updateBy") String updateBy, @Param("schoolId") Long schoolId, @Param("contestId") Long contestId);
+
+    default int returnForModification(Long projectId, Integer revision, String reason, String updateBy) {
+        return returnForModificationBySchool(projectId, revision, reason, updateBy, SchoolContext.getSchoolId(), SchoolContext.getContestId());
+    }
+
+    @Update("update biz_project set status='returned', return_reason=#{reason}, " +
+            "review_status='normal', dq_reason='', review_sync_status='0', review_sync_time=null, " +
+            "revision=revision+1, update_by=#{updateBy}, update_time=sysdate() " +
+            "where project_id=#{projectId} and school_id=#{schoolId} and contest_id=#{contestId} and del_flag='0' " +
+            "and revision=#{revision} and status in ('submitted','reviewing') and final_score is null")
+    int returnForModificationBySchool(@Param("projectId") Long projectId, @Param("revision") Integer revision,
+            @Param("reason") String reason, @Param("updateBy") String updateBy,
+            @Param("schoolId") Long schoolId, @Param("contestId") Long contestId);
 
     default int softDelete(Long id) {
         return softDeleteBySchool(id, SchoolContext.getSchoolId(), SchoolContext.getContestId());

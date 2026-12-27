@@ -48,6 +48,14 @@ public class ProjectAdminController extends BaseController {
 
     @PreAuthorize("@ss.hasPermi('contest:project:edit')")
     @Log(title = "作品管理", businessType = BusinessType.UPDATE)
+    @PutMapping("/return")
+    public AjaxResult returnForModification(@RequestBody Project body) {
+        projectService.returnForModification(body.projectId, body.returnReason);
+        return success();
+    }
+
+    @PreAuthorize("@ss.hasPermi('contest:project:edit')")
+    @Log(title = "作品管理", businessType = BusinessType.UPDATE)
     @PutMapping("/status")
     public AjaxResult changeStatus(@RequestBody Project body) {
         projectService.changeStatus(body.projectId, body.status);

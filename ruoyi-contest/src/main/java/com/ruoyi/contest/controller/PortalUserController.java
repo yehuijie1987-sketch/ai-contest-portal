@@ -156,6 +156,12 @@ public class PortalUserController extends BaseController {
         return success();
     }
 
+    @PostMapping("/project/withdraw/{id}")
+    public AjaxResult withdraw(@PathVariable Long id) {
+        projectService.withdraw(id);
+        return success();
+    }
+
     @DeleteMapping("/project/{id}")
     public AjaxResult delete(@PathVariable Long id) {
         projectService.delete(id);
