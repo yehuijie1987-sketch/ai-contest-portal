@@ -215,6 +215,7 @@ class ProjectServiceTest {
         confirm.realName = "测试队长";
         confirm.studentNo = "S001";
         when(contestService.requireConfirmed(7L)).thenReturn(confirm);
+        when(contestService.requireConfirmed(3L)).thenReturn(confirm);
         when(teams.lock(3L)).thenReturn(3L);
         when(teams.rules()).thenReturn(new TeamService.Rules(1, 5, 3, 1));
         Project input = new Project();
