@@ -58,7 +58,7 @@ class ProjectResourcePreviewServiceTest {
         uploadDir = tempDir.resolve("upload");
         Files.createDirectories(uploadDir);
         new RuoYiConfig().setProfile(tempDir.toString());
-        when(contestService.worksEnabled()).thenReturn(true);
+        lenient().when(contestService.worksEnabled()).thenReturn(true);
         SecurityContextHolder.clearContext();
     }
 
