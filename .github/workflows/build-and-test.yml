@@ -24,7 +24,13 @@ jobs:
           java-version: '17'
           cache: maven
       - name: Run all backend tests
-        run: mvn -B -pl ruoyi-admin -am test
+        run: mvn -B -pl ruoyi-admin -am package
+      - name: Upload backend artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ruoyi-admin-jar
+          path: ruoyi-admin/target/ruoyi-admin.jar
+          retention-days: 7
 
   frontend-build:
     runs-on: ubuntu-latest
@@ -40,3 +46,9 @@ jobs:
         run: |
           npm install --no-audit --no-fund
           npm run build:prod
+      - name: Upload frontend artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: contest-frontend-dist
+          path: ruoyi-ui/dist/
+          retention-days: 7
