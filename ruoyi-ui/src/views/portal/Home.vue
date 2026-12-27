@@ -9,14 +9,35 @@
             <span>{{ registration.contestName }}</span>
           </div>
           <div class="hero-actions">
-            <router-link to="/portal/registration" class="p-btn">{{ $store.getters.token ? '报名与队伍' : registration.open ? '立即报名' : '查看报名' }}</router-link>
-            <router-link v-if="registration.submitOpen" to="/portal/my-works" class="p-btn p-btn-ghost">立即投稿</router-link>
-            <router-link to="/portal/works" class="p-btn p-btn-ghost">作品广场</router-link>
+            <router-link v-if="isExpert" to="/portal/review" class="p-btn">进入专家评审</router-link>
+            <template v-else>
+              <router-link to="/portal/registration" class="p-btn">{{ $store.getters.token ? '立即参赛' : registration.open ? '立即报名' : '查看报名' }}</router-link>
+            </template>
+            <router-link v-if="registration.worksEnabled !== false" to="/portal/works" class="p-btn p-btn-ghost">作品广场</router-link>
           </div>
         </div>
         <div class="exhibit" aria-hidden="true"><div class="ribs"></div><i class="arch a"></i><i class="arch b"></i><i class="arch c"></i><i class="arch d"></i><i class="arch e"></i><i class="arch f"></i><div class="plinth base"></div><div class="plinth topside"></div><div class="trophy"><img width="1740" height="1357" alt="" src="/contest-cup.webp"><i class="glint" style="--x:32%;--y:23%;--w:11%;--delay:-0s"></i><i class="glint" style="--x:54%;--y:47%;--w:9%;--delay:-1s"></i><i class="glint" style="--x:75%;--y:16%;--w:8%;--delay:-2s"></i><i class="glint" style="--x:48%;--y:78%;--w:6%;--delay:-3s"></i></div></div>
       </div>
     </section>
+
+    <section v-if="!isExpert" class="wrap participate-guide p-card" aria-label="参赛步骤">
+      <router-link to="/portal/registration" class="guide-step">
+        <span class="guide-index">01</span>
+        <div><strong>报名与组队</strong><p>{{ teamStatus }}</p></div>
+        <span class="guide-arrow">→</span>
+      </router-link>
+      <router-link to="/portal/my-works" class="guide-step">
+        <span class="guide-index">02</span>
+        <div><strong>提交作品</strong><p>{{ workStatus }}</p></div>
+        <span class="guide-arrow">→</span>
+      </router-link>
+      <router-link to="/portal/progress" class="guide-step">
+        <span class="guide-index">03</span>
+        <div><strong>查看评审与公示</strong><p>{{ resultStatus }}</p></div>
+        <span class="guide-arrow">→</span>
+      </router-link>
+    </section>
+
     <router-link to="/portal/progress" class="timeline wrap p-card" v-if="stages.length">
       <div v-for="(s,i) in stages" :key="s.stageId" class="step" :class="{ active: current && current.stageCode === s.stageCode }">
         <i :class="isDone(s) ? 'el-icon-check' : ''">{{ isDone(s) ? '' : i+1 }}</i>
@@ -57,23 +78,44 @@
 </template>
 
 <script>
-import { portalHome, registrationInfo } from '@/api/contest/portal'
+import { portalHome, registrationInfo, submissionInfo } from '@/api/contest/portal'
 import CountTo from 'vue-count-to'
 
 export default {
   name: 'PortalHome',
   components: { CountTo },
-  data() { return { registration: {}, stages: [], current: null, stats: null, notices: [], ranking: [] } },
+  data() { return { registration: {}, submission: {}, stages: [], current: null, stats: null, notices: [], ranking: [] } },
   computed: {
+    isExpert() {
+      return (this.$store.getters.roles || []).includes('expert')
+    },
     registrationLabel() {
       if (!this.registration.mode) return '赛事信息'
       if (this.registration.mode === 'import') return '名单导入报名'
       if (!this.registration.open && this.current) return this.current.stageName + '进行中'
       return this.registration.open ? '自主报名进行中' : '自主报名未开放'
+    },
+    teamStatus() {
+      if (!this.$store.getters.token) return '登录后创建队伍或使用邀请码加入'
+      if (!this.submission.teamName) return '完善报名信息，创建或加入队伍'
+      return this.submission.ready ? `已就绪：${this.submission.teamName}` : `待完善：${this.submission.teamName}`
+    },
+    workStatus() {
+      if (!this.$store.getters.token) return '报名完成后提交作品和材料'
+      if (this.submission.canEdit) return '投稿进行中，可编辑并提交'
+      return '查看我的作品与投稿状态'
+    },
+    resultStatus() {
+      return this.current ? `当前阶段：${this.current.stageName}` : '查看赛程、评审进度与获奖公示'
     }
   },
   created() {
     registrationInfo().then(res => { this.registration = res.data || {} })
+    if (this.$store.getters.token && !(this.$store.getters.roles || []).length) {
+      this.$store.dispatch('GetInfo').catch(() => {}).finally(this.loadSubmissionWhenTeam)
+    } else {
+      this.loadSubmissionWhenTeam()
+    }
     portalHome().then(res => {
       const d = res.data || {}
       this.stages = d.stages || []; this.current = d.currentStage; this.stats = d.stats
@@ -81,6 +123,11 @@ export default {
     })
   },
   methods: {
+    loadSubmissionWhenTeam() {
+      const roles = this.$store.getters.roles || []
+      if (!this.$store.getters.token || !roles.includes('team')) return
+      submissionInfo().then(res => { this.submission = res.data || {} }).catch(() => {})
+    },
     fmt(t) { return t ? String(t).slice(5, 10) : '' },
     isDone(s) { return s.endTime && new Date(s.endTime.replace(/-/g, '/')) < new Date() }
   }
@@ -129,7 +176,15 @@ export default {
 .hero-actions { margin-top:26px; flex-wrap:wrap; }
 .hero-actions .p-btn { font-size:16px; min-height:48px; }
 .hero-actions .p-btn-ghost { background:#ffffffce; color:var(--text-1); }
-.timeline { position:relative; justify-content:space-around; margin-top:-70px; background:#ffffffce; backdrop-filter:blur(24px); }
+.participate-guide { position: relative; z-index: 4; display: grid; grid-template-columns: repeat(3, 1fr); gap: 0; margin-top: -52px; padding: 0; overflow: hidden; }
+.guide-step { display: flex; align-items: center; gap: 14px; min-height: 94px; padding: 20px; color: var(--text-1); text-decoration: none; border-right: 1px solid var(--line); background: #ffffffdf; transition: background var(--dur-fast); }
+.guide-step:last-child { border-right: 0; }
+.guide-step:hover { background: var(--ink-soft); }
+.guide-index { color: var(--gold-2); font: 700 22px var(--font-mono); }
+.guide-step strong { font-size: 16px; }
+.guide-step p { margin: 6px 0 0; color: var(--text-3); font-size: 12px; line-height: 1.5; }
+.guide-arrow { margin-left: auto; color: var(--text-3); }
+.timeline { position:relative; justify-content:space-around; margin-top:18px; background:#ffffffce; backdrop-filter:blur(24px); }
 .step { font-size:16px; font-weight:600; }
 .step i { display:grid; place-items:center; border-radius:50%; width:42px; height:42px; background:var(--ink-soft); color:var(--ink); font-style:normal; }
 .step.active i { background:var(--ink); color:white; }
@@ -180,7 +235,10 @@ export default {
  .status b { font-size:13px; }
  .hero-actions { margin-top:18px; }
  .hero-actions .p-btn { min-height:42px; padding:9px; }
- .timeline { margin-top:-47px; padding:16px 3px; gap:1px; flex-wrap:wrap; }
+ .participate-guide { grid-template-columns: 1fr; margin-top: -36px; }
+ .guide-step { min-height: 76px; border-right: 0; border-bottom: 1px solid var(--line); }
+ .guide-step:last-child { border-bottom: 0; }
+ .timeline { margin-top:14px; padding:16px 3px; gap:1px; flex-wrap:wrap; }
  .step { font-size:12px; }
  .step small { font-size:10px; }
  .step i { width:30px; height:30px; }

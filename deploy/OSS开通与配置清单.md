@@ -40,13 +40,14 @@
 4. 提交作品只写元数据（短事务），文件已在 OSS。
 
 ## 四、本地联调模式
-未开通 OSS 时 contest.upload.mode=local，走服务器 /common/upload 中转（已放开 500MB），功能可完整联调；生产切 oss 即获高并发直传能力。本地模式已端到端验证通过。
+未开通 OSS 时 contest.upload.mode=local，参赛者通过 `/portal/upload/local` 上传，接口校验投稿阶段、参赛资格和编辑权限。上传文件不再通过 `/profile/upload` 或 `/common/download/resource` 直接读取，统一经受控预览接口鉴权。
 
 ## 五、安全
 - STS 凭证最小权限（仅 contest/* 上传），1小时过期。
 - AccessKeySecret 仅存服务端参数，不下发前端。
 - /portal/upload/sts、/policy 需登录；config 匿名（仅模式/bucket，无密钥）。
 - 作品 URL 仍走 D1 协议白名单校验（http/https）。
+- 当前逐次鉴权、下架即失效的受控预览覆盖本地存储。OSS 当前仍保存 `cdnPrefix/key` 直链，私有 Bucket、CDN 私有回源和短时签名读取必须在正式 OSS 环境单独实施与验收；不得将本地预览的验收结果等同于 OSS 私有化完成。
 
 ## 六、压测口径（部署后）
 上传洪峰压测应模拟「N 个用户同时直传 OSS + 提交元数据」：OSS 直传带宽由 OSS 承担（弹性），应用服务器只压 /sts 签发 + 投稿元数据写入。重点测服务器侧 /sts 与投稿接口在几千并发下的表现，以及 OSS 带宽/请求配额。

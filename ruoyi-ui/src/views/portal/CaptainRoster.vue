@@ -46,7 +46,8 @@
       </section>
       <section class="p-card">
         <h2>02　参赛成员 · {{ form.members.length }} 人</h2>
-        <p>每队 {{ info.teamMin }} 至 {{ info.teamMax }} 人（含队长）。{{ policy.sameCollege ? '全员须与队伍所属学院一致。' : '' }}已有账号须由管理员核验。{{ policy.existingOnly ? '每名队员须提供已有账号。' : '未注册的队员请留空账号，报名成功后向管理员领取激活码。' }}</p>
+        <p>每队 {{ info.teamMin }} 至 {{ info.teamMax }} 人（含队长）。{{ policy.sameCollege ? '全员须与队伍所属学院一致。' : '' }}已有账号须由管理员核验。{{ policy.existingOnly ? '每名队员须提供已有账号。' : '未注册的队员请留空账号，系统将为新账号生成随机初始密码，由管理员在报名管理中一次性导出并分发；首次登录须修改密码。' }}</p>
+        <p>忘记密码或无法登录时，请联系赛事运营人员或学校管理员，提供姓名、学号/工号及所属队伍，核验身份后协助处理。新建账号的初始密码遗失时，可由管理员重新生成新密码，再一次性导出；已导出的原密码不能重复查看。</p>
         <div v-for="(m,i) in form.members" :key="i" class="person">
           <div class="bar"><strong>{{ i ? '队员 '+i : '队长 · 本人' }}</strong>
             <el-button v-if="i" type="text" @click="form.members.splice(i,1)">移除</el-button>

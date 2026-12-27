@@ -15,6 +15,11 @@ const isWhiteList = (path) => {
   return whiteList.some(pattern => isPathMatch(pattern, path))
 }
 
+const canAccess = (to) => {
+  const requiredRoles = to.meta.roles || []
+  return !requiredRoles.length || requiredRoles.some(role => (store.getters.roles || []).includes(role))
+}
+
 const forceInitialPassword = (to, next) => {
   if (!store.getters.isDefaultModifyPwd) return false
   const portalUser = (store.getters.roles || []).some(r => r === 'team' || r === 'expert')
@@ -66,7 +71,12 @@ router.beforeEach((to, from, next) => {
             })
           })
       } else {
-        next()
+        if (canAccess(to)) {
+          next()
+        } else {
+          next({ path: '/401', query: { ...eventQuery, noGoBack: '1' }, replace: true })
+          NProgress.done()
+        }
       }
     }
   } else {

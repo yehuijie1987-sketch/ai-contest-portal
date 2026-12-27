@@ -72,6 +72,9 @@ export function updateProject(data) {
 export function submitProject(id) {
   return request({ url: '/portal/user/project/submit/' + id, method: 'post' })
 }
+export function withdrawProject(id) {
+  return request({ url: '/portal/user/project/withdraw/' + id, method: 'post' })
+}
 export function deleteProject(id) {
   return request({ url: '/portal/user/project/' + id, method: 'delete' })
 }

@@ -1,6 +1,6 @@
 // 作品文件上传器 · 高并发直传架构
 // oss 模式：前端用 STS 临时凭证直传阿里云 OSS（分片+断点续传），大流量不经应用服务器
-// local 模式：服务器中转 /common/upload（无 OSS 时本地联调）
+// local 模式：经参赛者专用接口中转（无 OSS 时本地联调），保留投稿期与资格校验
 import request from '@/utils/request'
 import { uploadConfig, uploadSts } from '@/api/contest/upload'
 import OSS from 'ali-oss'
@@ -25,7 +25,7 @@ async function localUpload(file, onProgress) {
   const fd = new FormData()
   fd.append('file', file)
   const r = await request({
-    url: '/common/upload', method: 'post', data: fd,
+    url: '/portal/upload/local', method: 'post', data: fd,
     headers: { 'Content-Type': 'multipart/form-data' },
     onUploadProgress: e => { if (onProgress && e.total) onProgress(Math.round(e.loaded / e.total * 100)) }
   })

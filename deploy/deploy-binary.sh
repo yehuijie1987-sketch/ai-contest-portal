@@ -180,6 +180,10 @@ server {
         proxy_connect_timeout 30s;
         proxy_read_timeout 60s;
     }
+    # 比赛上传文件只允许经后端逐次鉴权预览，禁止 Nginx 直接暴露。
+    location ^~ /profile/upload/ {
+        return 404;
+    }
     location /profile/ {
         alias ${APP_DIR}/uploadPath/;
     }

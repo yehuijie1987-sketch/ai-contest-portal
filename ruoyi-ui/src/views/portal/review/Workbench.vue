@@ -26,10 +26,12 @@
           <p class="wb-work-meta">{{ current.track }} 赛道 · {{ current.direction || '未分类' }} · {{ current.author || '盲评（身份已隐藏）' }}</p>
           <p class="wb-summary">{{ current.summary }}</p>
           <div class="wb-links">
-            <a v-for="(link,i) in links" :key="i" :href="$safeUrl(link)" target="_blank" rel="noopener" class="p-btn p-btn-sm p-btn-ghost">过程材料 {{ i+1 }}</a>
-            <a v-if="current.demoUrl" :href="$safeUrl(current.demoUrl)" target="_blank" class="p-btn p-btn-sm">看作品 ↗</a>
-            <a v-if="current.materialUrl" :href="$safeUrl(current.materialUrl)" target="_blank" class="p-btn p-btn-sm p-btn-ghost">看材料 ↗</a>
+            <a v-if="current.workUrl" :href="$safeUrl(current.workUrl)" target="_blank" rel="noopener noreferrer" class="p-btn p-btn-sm">访问作品 ↗</a>
+            <a v-for="material in links" :key="material.materialId" :href="materialUrl(material)" target="_blank" rel="noopener noreferrer" class="p-btn p-btn-sm p-btn-ghost">{{ material.materialName || '过程材料' }}</a>
+            <a v-if="current.demoUrl && !isLocalResource(current.demoUrl)" :href="$safeUrl(current.demoUrl)" target="_blank" rel="noopener noreferrer" class="p-btn p-btn-sm">观看外部演示 ↗</a>
+            <a v-if="current.materialUrl" :href="resourceUrl('material')" target="_blank" rel="noopener noreferrer" class="p-btn p-btn-sm p-btn-ghost">在线预览材料 ↗</a>
           </div>
+          <video v-if="isLocalResource(current.demoUrl)" class="expert-player" :src="resourceUrl('demo')" controls controlsList="nodownload" preload="metadata" @contextmenu.prevent />
         </div>
 
         <el-divider content-position="left">评分维度（{{ 100 }} 分制 · 折算百分制）</el-divider>
@@ -85,6 +87,7 @@
 <script>
 import request from '@/utils/request'
 import { expertMe, expertMyWorks, expertMyScore, expertSubmitScore, reviewConfig } from '@/api/contest/review'
+import { isLocalProjectResource, projectResourceUrl, materialResourceUrl } from '@/utils/projectResource'
 
 export default {
   name: 'ExpertWorkbench',
@@ -107,6 +110,16 @@ export default {
     this.loadWorks()
   },
   methods: {
+    isLocalResource: isLocalProjectResource,
+    resourceUrl(type) {
+      const url = this.current && this.current[type + 'Url']
+      return isLocalProjectResource(url) ? projectResourceUrl(this.current.projectId, type) : this.$safeUrl(url)
+    },
+    materialUrl(material) {
+      return isLocalProjectResource(material.fileUrl)
+        ? materialResourceUrl(this.current.projectId, material.materialId)
+        : this.$safeUrl(material.fileUrl)
+    },
     loadWorks() { expertMyWorks().then(r => { this.works = r.data || []; this.works.forEach(w => { expertMyScore(w.projectId).then(sr => { if (sr.data) this.$set(this.scoredMap, w.projectId, true) }) }) }) },
     select(w) {
       this.current = w; this.subs=[]; this.links=[]
@@ -174,7 +187,8 @@ export default {
 .wb-work-head h2 { font-family: var(--font-display); font-weight: 900; font-size: 22px; color: var(--text-1); margin: 0 0 6px; }
 .wb-work-meta { font-family: var(--font-mono); font-size: 12px; color: var(--text-3); margin: 0 0 8px; }
 .wb-summary { font-size: 14px; color: var(--text-2); line-height: 1.7; margin: 0 0 12px; }
-.wb-links { display: flex; gap: 10px; }
+.wb-links { display: flex; gap: 10px; flex-wrap: wrap; }
+.expert-player { display: block; width: 100%; max-height: 520px; margin: 14px 0; background: #111; }
 .dim-row { display: flex; justify-content: space-between; gap: 16px; padding: 12px 0; border-bottom: 1px dashed var(--line); align-items: flex-start; }
 .dim-info { flex: 1; }
 .dim-name { font-size: 14px; font-weight: 700; color: var(--text-1); }

@@ -13,6 +13,7 @@ export function getProject(id) { return request({ url: '/contest/project/' + id,
 export function updateProject(data) { return request({ url: '/contest/project', method: 'put', data }) }
 export function shelfProject(projectId, shelfStatus) { return request({ url: '/contest/project/shelf', method: 'put', data: { projectId, shelfStatus } }) }
 export function changeStatus(projectId, status) { return request({ url: '/contest/project/status', method: 'put', data: { projectId, status } }) }
+export function returnProject(projectId, returnReason) { return request({ url: '/contest/project/return', method: 'put', data: { projectId, returnReason } }) }
 export function syncProject(id) { return request({ url: '/contest/project/sync/' + id, method: 'post' }) }
 export function delProject(ids) { return request({ url: '/contest/project/' + ids, method: 'delete' }) }
 

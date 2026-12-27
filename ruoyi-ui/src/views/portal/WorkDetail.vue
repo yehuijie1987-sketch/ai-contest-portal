@@ -1,6 +1,9 @@
 <template>
   <div class="detail" v-loading="loading">
     <template v-if="work">
+      <div class="detail-nav">
+        <el-button icon="el-icon-back" @click="$router.push('/portal/works')">返回作品广场</el-button>
+      </div>
       <div class="detail-head p-reveal">
         <div class="head-main">
           <span class="p-tag" :class="work.track === 'A' ? 'p-tag-ink' : 'p-tag-gold'">{{ work.track }} 赛道</span>
@@ -22,18 +25,29 @@
         <span class="vote-tip" v-else>投票尚未开始或已结束</span>
       </div>
 
+      <section v-if="work.coverUrl" class="p-card block cover-block">
+        <img class="work-cover" :src="isLocalResource(work.coverUrl) ? resourceUrl('cover') : $safeUrl(work.coverUrl)" alt="作品封面" @contextmenu.prevent>
+      </section>
+
       <section class="p-card block p-reveal p-d2">
         <div class="p-section-head"><h2>作品简介</h2><span class="p-en">Overview</span></div>
         <p class="summary">{{ work.summary || '暂无简介' }}</p>
         <div class="links">
-          <a v-if="work.demoUrl" :href="$safeUrl(work.demoUrl)" target="_blank" class="p-btn p-btn-sm">访问作品 / 演示</a>
-          <a v-if="work.materialUrl" :href="$safeUrl(work.materialUrl)" target="_blank" class="p-btn p-btn-sm p-btn-ghost">过程材料</a>
+          <a v-if="work.workUrl" :href="$safeUrl(work.workUrl)" target="_blank" rel="noopener noreferrer" class="p-btn p-btn-sm">访问作品</a>
+          <a v-if="work.demoUrl && !isLocalResource(work.demoUrl)" :href="$safeUrl(work.demoUrl)" target="_blank" rel="noopener noreferrer" class="p-btn p-btn-sm">观看外部演示</a>
+          <a v-if="work.materialUrl" :href="isLocalResource(work.materialUrl) ? resourceUrl('material') : $safeUrl(work.materialUrl)" target="_blank" rel="noopener noreferrer" class="p-btn p-btn-sm p-btn-ghost">在线预览过程材料</a>
         </div>
+        <video v-if="isLocalResource(work.demoUrl)" class="demo-player" :src="resourceUrl('demo')" controls controlsList="nodownload" preload="metadata" @contextmenu.prevent>当前浏览器不支持视频播放，请使用在线预览。</video>
+        <p v-if="hasExternalResources" class="external-tip">第三方作品或视频由外部平台提供，其访问与下载规则不受本站控制。</p>
       </section>
 
-      <section class="p-card block p-reveal p-d3" v-if="formFields.length">
+      <section class="p-card block p-reveal p-d3">
         <div class="p-section-head"><h2>作品信息</h2><span class="p-en">Details</span></div>
         <el-descriptions :column="2" border size="small">
+          <el-descriptions-item label="作品方向">{{ work.direction || '—' }}</el-descriptions-item>
+          <el-descriptions-item label="任课教师">{{ work.teacherName || '—' }}</el-descriptions-item>
+          <el-descriptions-item label="提交时间">{{ work.submitTime || '—' }}</el-descriptions-item>
+          <el-descriptions-item label="团队负责人">{{ work.leaderName || '—' }}</el-descriptions-item>
           <el-descriptions-item v-for="f in formFields" :key="f.fieldKey" :label="f.fieldLabel">{{ displayForm(f) }}</el-descriptions-item>
         </el-descriptions>
       </section>
@@ -49,6 +63,7 @@
 <script>
 import { workDetail, workByCode, formSchema, castVote, revokeVote, voteMyStatus, toggleFavorite } from '@/api/contest/portal'
 import { getToken } from '@/utils/auth'
+import { isLocalProjectResource, projectResourceUrl } from '@/utils/projectResource'
 
 export default {
   name: 'PortalWorkDetail',
@@ -58,6 +73,11 @@ export default {
   computed: {
     voted() {
       return this.work && (this.voteStatus.votedProjectIds || []).map(String).includes(String(this.work.projectId))
+    },
+    hasExternalResources() {
+      if (!this.work) return false
+      return Boolean(this.work.workUrl) || [this.work.demoUrl, this.work.materialUrl, this.work.coverUrl]
+        .some(url => url && !isLocalProjectResource(url))
     }
   },
   watch: {
@@ -65,6 +85,10 @@ export default {
   },
   created() { this.load() },
   methods: {
+    isLocalResource: isLocalProjectResource,
+    resourceUrl(type) {
+      return projectResourceUrl(this.work.projectId, type)
+    },
     load() {
       this.loading = true
       const p = this.$route.params
@@ -81,7 +105,7 @@ export default {
       const v = this.formData[f.fieldKey]
       if (v == null || v === '') return '—'
       if (Array.isArray(v)) {
-        return v.map(x => (f.options.find(o => o.optionValue === x) || {}).optionLabel || x).join('、')
+        return v.map(x => ((f.options || []).find(o => o.optionValue === x) || {}).optionLabel || x).join('、')
       }
       const opt = (f.options || []).find(o => o.optionValue === String(v))
       return opt ? opt.optionLabel : v
@@ -127,6 +151,7 @@ export default {
 </script>
 
 <style scoped>
+.detail-nav { margin-bottom: var(--sp-4); }
 .detail-head { display: flex; justify-content: space-between; align-items: flex-start; gap: var(--sp-5); margin-bottom: var(--sp-5); flex-wrap: wrap; }
 .head-main h1 { font-size: 38px; margin: var(--sp-3) 0 var(--sp-3); line-height: 1.2; }
 .meta { color: var(--text-2); font-size: 14px; margin: 0; }
@@ -137,6 +162,10 @@ export default {
 .vote-tip { margin-left: var(--sp-4); color: var(--text-3); font-size: 13px; }
 .block { margin-bottom: var(--sp-5); }
 .summary { color: var(--text-1); line-height: 1.9; white-space: pre-wrap; margin: 0; font-size: 15px; }
-.links { margin-top: var(--sp-5); display: flex; gap: var(--sp-3); }
+.links { margin-top: var(--sp-5); display: flex; gap: var(--sp-3); flex-wrap: wrap; }
+.cover-block { padding: 0; overflow: hidden; }
+.work-cover { display: block; width: 100%; max-height: 540px; object-fit: contain; background: var(--card-2); }
+.demo-player { display: block; width: 100%; max-height: 640px; margin-top: var(--sp-5); background: #111; border-radius: var(--r-s); }
+.external-tip { margin: var(--sp-3) 0 0; color: var(--text-3); font-size: 13px; line-height: 1.6; }
 @media (max-width: 800px) { .head-main h1 { font-size: 28px; } .head-actions { padding-top: 0; } }
 </style>

@@ -24,7 +24,7 @@
     <el-table v-if="total || info.canEdit" :data="rows" empty-text="暂无作品，点击「新建投稿」开始创作" v-loading="loading" class="card-table p-reveal p-d1">
       <el-table-column label="作品名称" prop="projectName" min-width="180">
         <template slot-scope="s">
-          <el-button type="text" class="name-link" @click="detail = s.row">{{ s.row.projectName }}</el-button>
+          <el-button type="text" class="name-link" @click="openDetail(s.row)">{{ s.row.projectName }}</el-button>
         </template>
       </el-table-column>
       <el-table-column label="赛道" prop="track" width="70" />
@@ -35,10 +35,11 @@
       </el-table-column>
       <el-table-column label="票数" prop="voteCount" width="70" />
       <el-table-column label="提交时间" prop="submitTime" width="160" />
-      <el-table-column label="操作" width="260">
+      <el-table-column label="操作" width="330">
         <template slot-scope="s">
           <el-button v-if="editable(s.row)" size="mini" @click="$router.push('/portal/submit?id=' + s.row.projectId)">编辑</el-button>
           <el-button size="mini" type="primary" v-if="info.leader && editable(s.row)" @click="doSubmit(s.row)">提交</el-button>
+          <el-button size="mini" type="warning" v-if="canWithdraw(s.row)" @click="doWithdraw(s.row)">撤回</el-button>
           <el-button size="mini" @click="openMaterials(s.row)">材料</el-button>
           <el-button size="mini" type="danger" v-if="info.leader && info.canEdit && s.row.status === 'draft'" @click="doDelete(s.row)">删除</el-button>
         </template>
@@ -54,11 +55,20 @@
       <div v-if="detail" class="detail">
         <h3>{{ detail.projectName }}</h3>
         <p>{{ detail.track }} 赛道 · {{ statusText(detail.status) }}</p>
-        <p v-if="detail.direction">{{ detail.direction }}</p>
+        <p v-if="detail.status === 'returned' && detail.returnReason"><strong>退回理由：</strong>{{ detail.returnReason }}</p>
+        <img v-if="detail.coverUrl" class="detail-cover" :src="isLocalResource(detail.coverUrl) ? resourceUrl('cover') : $safeUrl(detail.coverUrl)" alt="作品封面" @contextmenu.prevent>
         <p>{{ detail.summary || '尚未填写作品简介' }}</p>
-        <p v-if="detail.teamMembers">{{ detail.teamMembers }}</p>
-        <p v-if="detail.demoUrl"><a :href="$safeUrl(detail.demoUrl)" target="_blank" rel="noopener">查看演示</a></p>
-        <p v-if="detail.materialUrl"><a :href="$safeUrl(detail.materialUrl)" target="_blank" rel="noopener">查看附件</a></p>
+        <el-descriptions :column="1" border size="small">
+          <el-descriptions-item label="作品方向">{{ detail.direction || '—' }}</el-descriptions-item>
+          <el-descriptions-item label="任课教师">{{ detail.teacherName || '—' }}</el-descriptions-item>
+          <el-descriptions-item label="提交时间">{{ detail.submitTime || '—' }}</el-descriptions-item>
+          <el-descriptions-item v-if="detail.workUrl" label="作品访问地址"><a :href="$safeUrl(detail.workUrl)" target="_blank" rel="noopener noreferrer">访问作品</a></el-descriptions-item>
+          <el-descriptions-item v-for="f in formFields" :key="f.fieldKey" :label="f.fieldLabel">{{ displayForm(f) }}</el-descriptions-item>
+        </el-descriptions>
+        <p v-if="detail.teamMembers"><strong>分工说明：</strong>{{ detail.teamMembers }}</p>
+        <video v-if="isLocalResource(detail.demoUrl)" class="detail-player" :src="resourceUrl('demo')" controls controlsList="nodownload" preload="metadata" @contextmenu.prevent />
+        <p v-else-if="detail.demoUrl"><a :href="$safeUrl(detail.demoUrl)" target="_blank" rel="noopener noreferrer">观看外部演示</a></p>
+        <p v-if="detail.materialUrl"><a :href="isLocalResource(detail.materialUrl) ? resourceUrl('material') : $safeUrl(detail.materialUrl)" target="_blank" rel="noopener noreferrer">在线预览过程材料</a></p>
       </div>
     </el-dialog>
     <el-dialog :title="'过程材料 - ' + (current.projectName || '')" :visible.sync="matVisible" width="min(640px,94vw)">
@@ -70,7 +80,7 @@
       <el-table :data="materials" size="small">
         <el-table-column label="名称" prop="materialName" />
         <el-table-column label="链接">
-          <template slot-scope="s"><a :href="$safeUrl(s.row.fileUrl)" target="_blank">查看</a></template>
+          <template slot-scope="s"><a :href="isLocalResource(s.row.fileUrl) ? materialUrl(s.row.materialId) : $safeUrl(s.row.fileUrl)" target="_blank" rel="noopener noreferrer">在线预览</a></template>
         </el-table-column>
         <el-table-column v-if="editable(current)" label="操作" width="80">
           <template slot-scope="s"><el-button size="mini" type="text" @click="delMat(s.row)">删除</el-button></template>
@@ -81,16 +91,17 @@
 </template>
 
 <script>
-import { submissionInfo, myWorks, submitProject, deleteProject, projectMaterials, addMaterial, removeMaterial } from '@/api/contest/portal'
+import { submissionInfo, myWorks, submitProject, withdrawProject, deleteProject, projectMaterials, addMaterial, removeMaterial, formSchema } from '@/api/contest/portal'
 import request from '@/utils/request'
 import ContestUpload from '@/components/ContestUpload'
+import { isLocalProjectResource, projectResourceUrl, materialResourceUrl } from '@/utils/projectResource'
 
 export default {
   name: 'PortalMyWorks',
   components: { ContestUpload },
   data() {
     return {
-      info: {}, detail: null, loading: false, rows: [], total: 0,
+      info: {}, detail: null, loading: false, rows: [], total: 0, formFields: [], formData: {},
       query: { pageNum: 1, pageSize: 10 },
       matVisible: false, current: {}, materials: [],
       matForm: { materialName: '', fileUrl: '' }
@@ -106,6 +117,27 @@ export default {
     if (this.info.teamName) this.load()
   },
   methods: {
+    isLocalResource: isLocalProjectResource,
+    resourceUrl(type) {
+      return projectResourceUrl(this.detail.projectId, type)
+    },
+    materialUrl(materialId) {
+      return materialResourceUrl(this.current.projectId, materialId)
+    },
+    openDetail(row) {
+      this.detail = row
+      try { this.formData = JSON.parse(row.formData || '{}') } catch (e) { this.formData = {} }
+      formSchema(row.track).then(res => { this.formFields = res.data || [] })
+    },
+    displayForm(field) {
+      const value = this.formData[field.fieldKey]
+      if (value == null || value === '') return '—'
+      if (Array.isArray(value)) {
+        return value.map(item => ((field.options || []).find(o => o.optionValue === item) || {}).optionLabel || item).join('、')
+      }
+      const option = (field.options || []).find(o => o.optionValue === String(value))
+      return option ? option.optionLabel : value
+    },
     async supplement(r) {
       const answer=await this.$prompt('请提供已去除身份信息的材料链接','补交材料').catch(()=>null)
       if (!answer) return
@@ -119,17 +151,28 @@ export default {
         this.total = res.total || 0
       }).finally(() => { this.loading = false })
     },
-    editable(row) { return this.info.canEdit && ['draft', 'rejected'].includes(row.status) },
+    editable(row) { return this.info.canEdit && ['draft', 'returned'].includes(row.status) },
+    canWithdraw(row) {
+      return this.info.leader && this.info.phase === 'open' && row.status === 'submitted' && !row.reviewGroupId && row.finalScore == null
+    },
     statusText(s) {
-      return { draft: '草稿', submitted: '已提交', reviewing: '评审中', shortlisted: '已入围', awarded: '获奖', rejected: '未入围' }[s] || s
+      return { draft: '草稿', submitted: '已提交', reviewing: '评审中', returned: '退回修改', shortlisted: '已入围', awarded: '获奖', rejected: '未入围' }[s] || s
     },
     statusType(s) {
-      return { draft: 'info', submitted: '', reviewing: 'warning', shortlisted: 'success', awarded: 'success', rejected: 'danger' }[s] || 'info'
+      return { draft: 'info', submitted: '', reviewing: 'warning', returned: 'warning', shortlisted: 'success', awarded: 'success', rejected: 'danger' }[s] || 'info'
     },
     doSubmit(row) {
       this.$confirm('提交后作品将进入评审流程，确定提交「' + row.projectName + '」？', '提示', { type: 'warning' }).then(() => {
         submitProject(row.projectId).then(() => {
           this.$message.success('提交成功')
+          this.load()
+        })
+      }).catch(() => {})
+    },
+    doWithdraw(row) {
+      this.$confirm('撤回后作品将恢复为草稿，可编辑后重新提交。确定撤回「' + row.projectName + '」？', '撤回投稿', { type: 'warning' }).then(() => {
+        withdrawProject(row.projectId).then(() => {
+          this.$message.success('已撤回，可编辑后重新提交')
           this.load()
         })
       }).catch(() => {})
@@ -169,6 +212,9 @@ export default {
 .page-head h1 { font-size: 34px; margin: 0; }
 .card-table { background: var(--card); border: 1px solid var(--line); border-radius: var(--r-s); }
 .detail, .name-link { white-space: pre-wrap; overflow-wrap: anywhere; }
+.detail .el-descriptions { margin: 16px 0; }
+.detail-cover { display: block; max-width: 100%; max-height: 360px; margin: 12px auto; object-fit: contain; }
+.detail-player { display: block; width: 100%; max-height: 480px; margin-top: 16px; background: #111; }
 .name-link { color: var(--ink); text-decoration: none; font-weight: 600; border-bottom: 1px solid var(--line-2); }
 .name-link:hover { color: var(--gold-2); border-color: var(--gold); }
 </style>

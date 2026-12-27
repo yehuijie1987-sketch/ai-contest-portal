@@ -105,8 +105,10 @@
       <el-table-column label="学号 / 工号" prop="studentNo" min-width="125" />
       <el-table-column label="登录账号" min-width="200"><template slot-scope="s">
         {{ s.row.userName }}
-        <el-button v-if="s.row.credentialPending && s.row.confirmStatus==='0'" v-hasPermi="['contest:registration:import']" type="text" @click="regenerate(s.row)">重新生成初始密码</el-button>
-        <span v-else-if="s.row.initialAccount && s.row.confirmStatus==='0'" class="credential-state">已导出，待首次改密</span>
+        <template v-if="canRegenerate(s.row)">
+          <el-button v-hasPermi="['contest:registration:import']" type="text" @click="regenerate(s.row)">重新生成初始密码</el-button>
+          <span v-if="!s.row.credentialPending" class="credential-state">已导出，待首次改密</span>
+        </template>
         <el-button v-else-if="s.row.needsActivation && s.row.confirmStatus==='0'" v-hasPermi="['contest:registration:import']" type="text" @click="issue(s.row)">旧版激活码</el-button>
       </template></el-table-column>
       <el-table-column label="学院" prop="college" min-width="120" />
@@ -184,6 +186,9 @@ export default {
   },
   created() { this.summary(); this.list() },
   methods: {
+    canRegenerate(row) {
+      return row.confirmStatus === '0' && row.initialAccount && !row.activated
+    },
     eventKey(e) { return new URLSearchParams({ schoolCode: e.schoolCode, contestCode: e.contestCode }).toString() },
     switchEvent(key) { window.location.assign('/contest/registration?' + key) },
     async summary() {

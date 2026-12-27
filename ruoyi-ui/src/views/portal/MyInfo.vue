@@ -5,7 +5,7 @@
       <h1 class="p-display">个人信息</h1>
     </div>
 
-    <div class="p-card block p-reveal p-d1">
+    <div v-if="!isExpert" class="p-card block p-reveal p-d1">
       <div class="p-section-head"><h2>赛事报名</h2></div>
       <p>{{ !confirm ? '尚未报名' : confirm.confirmStatus === '0' ? '已报名' : '已退赛' }}</p>
       <router-link to="/portal/registration" class="p-btn p-btn-sm">报名与队伍</router-link>
@@ -39,6 +39,11 @@ import { myInfo } from '@/api/contest/portal'
 export default {
   name: 'PortalMyInfo',
   data() { return { confirm: null, favorites: [] } },
+  computed: {
+    isExpert() {
+      return (this.$store.getters.roles || []).includes('expert')
+    }
+  },
   created() {
     myInfo().then(res => {
       this.confirm = res.data.confirm

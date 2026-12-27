@@ -107,12 +107,12 @@ export const constantRoutes = [
       { path: 'progress', component: () => import('@/views/portal/Progress'), name: 'PortalProgress', meta: { title: '赛程进度' } },
       { path: 'result', component: () => import('@/views/portal/Result'), name: 'PortalResult', meta: { title: '成绩公示' } },
       { path: 'podcast', component: () => import('@/views/portal/Podcast'), name: 'PortalPodcast', meta: { title: '大赛播客' } },
-      { path: 'submit', component: () => import('@/views/portal/Submit'), name: 'PortalSubmit', meta: { title: '作品投稿', requireAuth: true } },
-      { path: 'my-works', component: () => import('@/views/portal/MyWorks'), name: 'PortalMyWorks', meta: { title: '我的作品', requireAuth: true } },
-      { path: 'registration', component: () => import('@/views/portal/Registration'), name: 'PortalRegistration', meta: { title: '赛事报名', requireAuth: true } },
+      { path: 'submit', component: () => import('@/views/portal/Submit'), name: 'PortalSubmit', meta: { title: '作品投稿', requireAuth: true, roles: ['team'] } },
+      { path: 'my-works', component: () => import('@/views/portal/MyWorks'), name: 'PortalMyWorks', meta: { title: '我的作品', requireAuth: true, roles: ['team'] } },
+      { path: 'registration', component: () => import('@/views/portal/Registration'), name: 'PortalRegistration', meta: { title: '赛事报名', requireAuth: true, roles: ['team'] } },
       { path: 'my-info', component: () => import('@/views/portal/MyInfo'), name: 'PortalMyInfo', meta: { title: '个人信息', requireAuth: true } },
       { path: 'account-security', component: () => import('@/views/portal/AccountSecurity'), name: 'PortalAccountSecurity', meta: { title: '账号安全', requireAuth: true } },
-      { path: 'review', component: () => import('@/views/portal/review/Workbench'), name: 'ExpertWorkbench', meta: { title: '专家评审', requireAuth: true } }
+      { path: 'review', component: () => import('@/views/portal/review/Workbench'), name: 'ExpertWorkbench', meta: { title: '专家评审', requireAuth: true, roles: ['expert'] } }
     ]
   }
 ]

@@ -25,11 +25,14 @@
       <el-form-item label="作品简介">
         <el-input v-model="form.summary" type="textarea" :rows="4" maxlength="2000" show-word-limit placeholder="介绍作品做了什么、怎么做的" />
       </el-form-item>
-      <el-form-item label="演示视频" required>
-        <contest-upload v-model="form.demoUrl" accept="video/*,.mp4,.mov,.webm" :max-size="500" tip="上传作品演示视频（≤500MB，分片直传可断点续传），或粘贴公开链接" />
+      <el-form-item label="作品访问地址">
+        <el-input v-model="form.workUrl" placeholder="选填，作品系统或可运行页面的访问地址，与演示视频不同" />
       </el-form-item>
-      <el-form-item label="过程材料链接">
-        <el-input v-model="form.materialUrl" placeholder="选填，网盘等公开链接" />
+      <el-form-item label="演示视频" required>
+        <contest-upload v-model="form.demoUrl" accept="video/*,.mp4,.mov,.webm" :max-size="500" tip="上传演示视频（≤500MB），或粘贴视频地址；请勿填写作品系统首页" />
+      </el-form-item>
+      <el-form-item label="过程材料">
+        <contest-upload v-model="form.materialUrl" :max-size="500" tip="上传设计文档、说明材料等，或粘贴材料链接" />
       </el-form-item>
       <el-form-item label="封面图">
         <contest-upload v-model="form.coverUrl" accept="image/*" :max-size="20" tip="上传作品封面图（≤20MB），或粘贴图片 URL" />
@@ -74,7 +77,7 @@ export default {
     return {
       leader: false, loading: false, saving: false, confirmed: false,
       schema: [], formData: {},
-      form: { projectId: null, revision: 0, projectName: '', track: 'A', direction: '', teacherName: '', teamMembers: '', summary: '', demoUrl: '', materialUrl: '', coverUrl: '' }
+      form: { projectId: null, revision: 0, projectName: '', track: 'A', direction: '', teacherName: '', teamMembers: '', summary: '', workUrl: '', demoUrl: '', materialUrl: '', coverUrl: '' }
     }
   },
   watch: {

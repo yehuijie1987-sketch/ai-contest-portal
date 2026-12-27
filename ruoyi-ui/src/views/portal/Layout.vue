@@ -2,27 +2,27 @@
   <div class="portal-shell">
     <header class="portal-nav">
       <div class="nav-inner">
-        <router-link to="/portal/home" class="brand">
-          <img src="/contest-mark.svg?v=ai-fold-1" class="brand-logo" alt="" />
+        <router-link :to="homePath" class="brand">
+          <img src="/logo.png?v=ai-contest-1" class="brand-logo" alt="高校 AI 创新大赛 Logo" />
           <span class="brand-text">高校 AI 创新大赛</span>
         </router-link>
         <nav class="nav-links">
           <router-link to="/portal/home">首页</router-link>
-          <router-link to="/portal/works">作品广场</router-link>
+          <router-link v-if="event.worksEnabled !== false" to="/portal/works">作品广场</router-link>
           <router-link to="/portal/vote">大众投票</router-link>
           <router-link to="/portal/progress">赛程进度</router-link>
           <router-link to="/portal/podcast">大赛播客</router-link>
           <router-link to="/portal/result">成绩公示</router-link>
-          <router-link v-if="isExpert" to="/portal/review" class="nav-expert">专家评审</router-link>
         </nav>
         <router-link v-if="isAdmin" to="/index" class="p-btn p-btn-sm admin-switch">
           <i class="el-icon-setting" aria-hidden="true"></i> 管理后台
         </router-link>
         <div class="nav-user">
           <template v-if="loggedIn">
-            <router-link to="/portal/registration" class="nav-link-plain team-entry">报名与队伍</router-link>
-            <router-link to="/portal/my-works" class="nav-link-plain">作品投稿</router-link>
-            <router-link to="/portal/my-info" class="nav-link-plain">{{ nickName }}</router-link>
+            <router-link v-if="isExpert" to="/portal/review" class="p-btn p-btn-sm expert-entry">专家评审</router-link>
+            <router-link v-if="isTeam && !isExpert" to="/portal/registration" class="nav-link-plain team-entry">报名与队伍</router-link>
+            <router-link v-if="isTeam && !isExpert" to="/portal/my-works" class="nav-link-plain">作品投稿</router-link>
+            <router-link to="/portal/my-info" class="nav-link-plain nickname">{{ nickName }}</router-link>
             <a href="javascript:;" class="nav-exit" @click="logout">退出</a>
           </template>
           <template v-else>
@@ -36,7 +36,7 @@
     </main>
     <footer class="portal-footer">
       <div class="footer-inner">
-        <img src="/contest-mark.svg?v=ai-fold-1" class="footer-logo" alt="" />
+        <img src="/logo.png?v=ai-contest-1" class="footer-logo" alt="高校 AI 创新大赛 Logo" />
         <p>{{ event.contestName }}</p>
       </div>
     </footer>
@@ -68,6 +68,12 @@ export default {
     },
     isExpert() {
       return (store.getters.roles || []).includes('expert')
+    },
+    isTeam() {
+      return (store.getters.roles || []).includes('team')
+    },
+    homePath() {
+      return this.isExpert ? '/portal/review' : '/portal/home'
     }
   },
   methods: {
@@ -104,6 +110,7 @@ export default {
 .nav-link-plain.router-link-active { color: var(--ink); font-weight: 700; }
 .nav-link-plain:hover { color: var(--neon-cyan); }
 .team-entry { color: #ae390a; font-weight: 700; }
+.expert-entry { white-space: nowrap; }
 .nav-exit { color: var(--text-3); font-family: var(--font-mono); font-size: 12px; text-decoration: none; }
 .nav-exit:hover { color: var(--danger); }
 .portal-main { flex: 1; width: 100%; max-width: var(--shell); margin: 0 auto; padding: var(--sp-7) 24px var(--sp-9); box-sizing: border-box; overflow-x: hidden; }
@@ -112,14 +119,14 @@ export default {
 .footer-inner { max-width: var(--shell); margin: 0 auto; padding: 26px 24px; display: flex; align-items: center; gap: 14px; color: var(--text-3); font-family: var(--font-mono); font-size: 12px; }
 .footer-inner p { margin: 0; flex: 1; }
 .admin-switch { white-space: nowrap; margin-left: auto; }
-.nav-link-plain:nth-child(3) { max-width: 90px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nav-link-plain.nickname { max-width: 90px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 @media (max-width: 900px) {
   .nav-inner { height: auto; justify-content: space-between; padding: 12px 16px; gap: 12px; flex-wrap: wrap; }
   .admin-switch { padding: 8px 10px; font-size: 13px; }
   .admin-switch + .nav-user { width: 100%; justify-content: space-between; }
   .nav-user { max-width: 100%; gap: 8px; white-space: nowrap; }
   .nav-link-plain { font-size: 13px; }
-  .nav-link-plain:nth-child(3) { max-width: 70px; overflow: hidden; text-overflow: ellipsis; }
+  .nav-link-plain.nickname { max-width: 70px; overflow: hidden; text-overflow: ellipsis; }
   .nav-user .p-btn { padding: 8px 10px; }
   .nav-links { display: none; }
   .portal-main:not(.landing) { padding: 24px 14px; }

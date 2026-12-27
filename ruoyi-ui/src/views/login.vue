@@ -1,7 +1,7 @@
 <template>
   <div class="login">
     <el-form ref="loginForm" :model="loginForm" :rules="loginRules" class="login-form">
-      <img src="/contest-mark.svg?v=ai-fold-1" class="login-logo" alt="" />
+      <img src="/logo.png?v=ai-contest-1" class="login-logo" alt="高校 AI 创新大赛 Logo" />
       <h3 class="title">{{ siteTitle }}</h3>
       <p v-if="schoolName" class="school-name">{{ schoolName }}</p>
       <el-form-item prop="username">
