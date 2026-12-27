@@ -225,7 +225,7 @@ public class ProjectService {
     private static void checkSafeUrl(String url, String label) {
         if (url == null || url.isBlank()) return;
         String u = url.trim().toLowerCase();
-        if (!u.startsWith("http://") && !u.startsWith("https://")) {
+        if (!u.startsWith("http://") && !u.startsWith("https://") && !u.startsWith("/profile/upload/")) {
             throw new ServiceException(label + "仅支持 http/https 链接");
         }
     }

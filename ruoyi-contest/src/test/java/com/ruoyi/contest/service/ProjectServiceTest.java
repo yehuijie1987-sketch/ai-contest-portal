@@ -206,6 +206,29 @@ class ProjectServiceTest {
     }
 
     @Test
+    void createAcceptsRelativeLocalUploadUrl() {
+        actAs(7L, false);
+        ContestConfirm confirm = new ContestConfirm();
+        confirm.userId = 7L;
+        confirm.teamId = 3L;
+        confirm.confirmStatus = "0";
+        confirm.realName = "测试队长";
+        confirm.studentNo = "S001";
+        when(contestService.myConfirm(7L)).thenReturn(confirm);
+        when(teams.lock(3L)).thenReturn(3L);
+        when(teams.rules()).thenReturn(new TeamService.Rules(1, 5, 3, 1));
+        Project input = new Project();
+        input.projectName = "本地上传作品";
+        input.track = "A";
+        input.demoUrl = "/profile/upload/2026/12/28/demo.mp4";
+
+        service.create(input);
+
+        verify(projectMapper).insert(input);
+        verify(projectMapper).checkName("本地上传作品", 0L);
+    }
+
+    @Test
     void genericStatusChangeCannotBypassReturnReason() {
         actAs(1L, true);
         assertThrows(ServiceException.class, () -> service.changeStatus(1L, "returned"));
