@@ -1,4 +1,5 @@
 import { exportDefault, titleCase } from '@/utils/index'
+import JSON5 from 'json5'
 import { trigger } from './config'
 
 const units = {
@@ -140,7 +141,7 @@ function buildRules(conf, ruleList) {
     if (conf.regList && Array.isArray(conf.regList)) {
       conf.regList.forEach(item => {
         if (item.pattern) {
-          rules.push(`{ pattern: ${eval(item.pattern)}, message: '${item.message}', trigger: '${trigger[conf.tag]}' }`)
+          rules.push(`{ pattern: ${JSON5.stringify(JSON5.parse(item.pattern))}, message: '${item.message}', trigger: '${trigger[conf.tag]}' }`)
         }
       })
     }

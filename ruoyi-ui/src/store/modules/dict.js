@@ -19,6 +19,7 @@ const mutations = {
         }
       }
     } catch (e) {
+      // 字典项不存在时保持现有数组，无需额外处理
     }
   },
   CLEAN_DICT: (state) => {

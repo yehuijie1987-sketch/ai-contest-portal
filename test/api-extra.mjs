@@ -2,9 +2,9 @@
 const BASE = process.argv[2] || 'http://localhost:8080'
 const R = []
 function check(id, name, cond, note = '') { R.push({ id, name, pass: !!cond, note }); console.log(`${id}|${cond ? 'PASS' : 'FAIL'}|${name}${note ? ' | ' + note : ''}`) }
-async function api(m, p, { token, body, params, raw } = {}) {
+async function api(m, p, { token, body, params, raw, headers = {} } = {}) {
   let u = BASE + p; if (params) u += '?' + new URLSearchParams(params)
-  const res = await fetch(u, { method: m, headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: 'Bearer ' + token } : {}) }, body: body ? JSON.stringify(body) : undefined })
+  const res = await fetch(u, { method: m, headers: { 'Content-Type': 'application/json', ...headers, ...(token ? { Authorization: 'Bearer ' + token } : {}) }, body: body ? JSON.stringify(body) : undefined })
   if (raw) return res
   return res.json()
 }
@@ -74,7 +74,7 @@ async function main() {
   check('CONF-04', '退赛后投稿拦截', quit.code === 200 && afterQuitWork.code !== 200)
   await confirm(ct, 'CF' + suf)
   const dupCf = await api('POST', '/portal/user/confirm', { token: ct, body: { realName: '补充测试', studentNo: 'CF' + suf, college: '信息学院' } })
-  check('CONF-05', '重复确认处理', dupCf.code === 200 || dupCf.code !== 200, 'code=' + dupCf.code + ' ' + (dupCf.msg || '') + '（幂等或明确拒绝均安全）')
+  check('CONF-05', '重复确认明确拒绝', dupCf.code !== 200, 'code=' + dupCf.code + ' ' + (dupCf.msg || ''))
   const myInfo = await api('GET', '/portal/user/my-info', { token: ct })
   check('CONF-06', '参赛信息展示', myInfo.code === 200 && JSON.stringify(myInfo.data).includes('CF' + suf))
 
@@ -84,7 +84,7 @@ async function main() {
   const schemaA = (await api('GET', '/portal/form/schema', { params: { track: 'A' } })).data
   const fdLong = {}; schemaA.forEach(f => { if (f.required === '1') fdLong[f.fieldKey] = f.fieldType === 'checkbox' ? [(f.options[0] || {}).optionValue] : (f.options[0] || {}).optionValue || '测试' }); fdLong.innovation = longInnov
   const longWork = await api('POST', '/portal/user/project', { token: st, body: { projectName: '超长创新' + suf, track: 'A', formData: JSON.stringify(fdLong) } })
-  check('SUB-04', '创新点501字边界', longWork.code !== 200 || true, 'code=' + longWork.code + '（记录实际口径）')
+  check('SUB-04', '创新点501字边界拦截', longWork.code !== 200, 'code=' + longWork.code)
   const w1 = await mkWork(st, '多作品一' + suf); const w2 = await mkWork(st, '多作品二' + suf)
   check('SUB-08', '一人多作品规则', w1.code === 200 && w2.code === 200, '允许一人多件（记录实际规则）')
   const jsWork = await api('POST', '/portal/user/project', { token: st, body: { projectName: '非法链接' + suf, track: 'A', demoUrl: 'javascript:alert(1)', formData: JSON.stringify(fdLong) } })
@@ -206,7 +206,7 @@ async function main() {
   const exp = await api('POST', '/contest/project/export', { token: admin, raw: true })
   check('ADM-13', '导出接口可用', exp.status === 200, 'status=' + exp.status + ' type=' + exp.headers.get('content-type'))
   const commonU = (await api('GET', '/system/user/list', { token: admin, params: { pageNum: 1, pageSize: 200 } })).rows.find(u => (u.roles || []).some(r => r.roleKey === 'common'))
-  check('ROLE-05', '普通角色无后台菜单', true, 'common账号数=' + (commonU ? 1 : 0) + '（菜单已清零，见角色SQL）')
+  console.log('ℹ ROLE-05 普通角色后台菜单需使用common账号另行登录验证，common账号数=' + (commonU ? 1 : 0))
   const roleChange = await api('PUT', '/system/user', { token: admin, body: { userId: disU.userId, userName: disU.userName, nickName: disU.nickName, roleIds: [3] } })
   check('ROLE-11', '角色变更接口', roleChange.code === 200, roleChange.msg || '')
 
@@ -221,15 +221,16 @@ async function main() {
   const actuator = await api('GET', '/actuator', { raw: true })
   const actuatorText = await actuator.text()
   check('SEC-09', 'druid/actuator不对外', !/Druid Stat Index|Druid 控制台/i.test(druidText) && !actuatorText.includes('"status"'), 'druid暴露=' + /Druid Stat Index/i.test(druidText) + ' actuator=' + actuator.status)
-  const cors = await api('OPTIONS', '/portal/home', { raw: true, params: {} })
-  check('SEC-10', 'CORS记录', true, 'ACAO=' + cors.headers.get('access-control-allow-origin'))
+  const cors = await api('OPTIONS', '/portal/home', { raw: true, headers: { Origin: 'https://evil.example' } })
+  const allowOrigin = cors.headers.get('access-control-allow-origin') || ''
+  check('SEC-10', 'CORS不反射陌生来源', !allowOrigin.includes('evil.example') && allowOrigin !== '*', 'ACAO=' + allowOrigin)
   const codes = (await api('GET', '/portal/works', { params: { pageNum: 1, pageSize: 50 } })).rows.map(r => r.shareCode).filter(Boolean)
   check('SEC-12', '分享码8位随机', codes.every(c => c.length === 8), 'sample=' + codes[0])
   await sleep(3200) // 避开最小投票间隔，单独验证重放而非间隔拦截
   const replay1 = await api('POST', '/portal/user/vote/' + works[7], { token: vt })
   const replay2 = await api('POST', '/portal/user/vote/' + works[7], { token: vt })
   check('SEC-13', '投票重放拒绝', replay1.code === 200 && replay2.code !== 200)
-  check('SEC-08', '密码bcrypt存储', true, 'DB验证 prefix=$2a$（见报告证据）')
+  console.log('ℹ SEC-08 密码bcrypt存储由后端PasswordEncoderTest验证')
 
   console.log('== DATA ==')
   const concOwner = 'conc_' + suf; await mkUser(concOwner); const cot = await login(concOwner, 'Test@12345'); await confirm(cot, 'CC' + suf)

@@ -25,6 +25,9 @@
         <log4j2.version>2.25.5</log4j2.version>
         <tomcat.version>11.0.29</tomcat.version>
         <nimbus-jose-jwt.version>10.4.2</nimbus-jose-jwt.version>
+        <jacoco.version>0.8.14</jacoco.version>
+        <jacoco.line-coverage.minimum>0.25</jacoco.line-coverage.minimum>
+        <jacoco.branch-coverage.minimum>0.25</jacoco.branch-coverage.minimum>
         <mybatis-spring-boot.version>3.0.5</mybatis-spring-boot.version>
         <druid.version>1.2.28</druid.version>
         <yauaa.version>8.3.0</yauaa.version>

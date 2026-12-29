@@ -138,7 +138,7 @@ export default {
           if (this.current!==w) return
           const s = sr.data
           if (s) {
-            try { const arr = JSON.parse(s.subs || '[]'); arr.forEach((it, i) => { if (this.subs[i]) { this.subs[i].v = it.v; this.subs[i].miss = !!it.miss } }) } catch (e) {}
+            try { const arr = JSON.parse(s.subs || '[]'); arr.forEach((it, i) => { if (this.subs[i]) { this.subs[i].v = it.v; this.subs[i].miss = !!it.miss } }) } catch (e) { /* 历史评分格式不兼容时保持空评分 */ }
             this.deductions = (s.deductions || '').split(',').filter(Boolean)
             this.redlines = (s.redlines || '').split(',').filter(Boolean).map(Number)
             this.redlineNote = s.redlineNote || ''; this.comment = s.comment || ''

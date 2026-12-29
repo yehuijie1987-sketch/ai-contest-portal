@@ -53,11 +53,11 @@ async function ossUpload(file, onProgress) {
     parallel: 4,
     progress: (p, cpt) => {
       if (onProgress) onProgress(Math.round(p * 100))
-      try { localStorage.setItem(cpKey, JSON.stringify(cpt)) } catch (e) {}
+      try { localStorage.setItem(cpKey, JSON.stringify(cpt)) } catch (e) { /* 存储已满时继续上传 */ }
     },
     checkpoint
   })
-  try { localStorage.removeItem(cpKey) } catch (e) {}
+  try { localStorage.removeItem(cpKey) } catch (e) { /* 清理失败不影响上传结果 */ }
   const prefix = sts.cdnPrefix || ('https://' + sts.bucket + '.' + sts.endpoint)
   return { url: prefix.replace(/\/$/, '') + '/' + key, name: file.name, key }
 }

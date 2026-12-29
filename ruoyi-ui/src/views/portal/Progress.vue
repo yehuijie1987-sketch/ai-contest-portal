@@ -10,7 +10,7 @@
       </el-steps>
     </div>
     <div class="stage-list">
-      <div class="p-card stage-card p-reveal" :class="'p-d' + Math.min(i + 2, 6)" v-for="(s, i) in stages" :key="'d' + s.stageId" :class="{ active: current && current.stageCode === s.stageCode }">
+      <div class="p-card stage-card p-reveal" :class="['p-d' + Math.min(i + 2, 6), { active: current && current.stageCode === s.stageCode }]" v-for="(s, i) in stages" :key="'d' + s.stageId">
         <span class="stage-index p-num">{{ String(i + 1).padStart(2, '0') }}</span>
         <div class="stage-body">
           <h2>{{ s.stageName }}

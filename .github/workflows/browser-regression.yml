@@ -1,0 +1,49 @@
+name: 公开页浏览器回归
+
+on:
+  workflow_dispatch:
+    inputs:
+      portal_url:
+        description: '待测门户地址（必须是隔离测试环境）'
+        required: true
+        type: string
+
+jobs:
+  public-browser-matrix:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: 安装浏览器运行依赖
+        run: |
+          npm install --prefix /tmp/contest-browser playwright
+          PLAYWRIGHT_BROWSERS_PATH=/tmp/contest-browser-browsers /tmp/contest-browser/node_modules/.bin/playwright install --with-deps chromium firefox webkit
+      - name: Chromium 公开页矩阵
+        env:
+          PORTAL_URL: ${{ inputs.portal_url }}
+          PLAYWRIGHT_MODULE: /tmp/contest-browser/node_modules/playwright
+          PLAYWRIGHT_BROWSERS_PATH: /tmp/contest-browser-browsers
+          BROWSER_EVIDENCE_DIR: target/browser-matrix/chromium
+        run: node scripts/browser/public-matrix.cjs chromium
+      - name: Firefox 公开页矩阵
+        env:
+          PORTAL_URL: ${{ inputs.portal_url }}
+          PLAYWRIGHT_MODULE: /tmp/contest-browser/node_modules/playwright
+          PLAYWRIGHT_BROWSERS_PATH: /tmp/contest-browser-browsers
+          BROWSER_EVIDENCE_DIR: target/browser-matrix/firefox
+        run: node scripts/browser/public-matrix.cjs firefox
+      - name: WebKit 公开页矩阵
+        env:
+          PORTAL_URL: ${{ inputs.portal_url }}
+          PLAYWRIGHT_MODULE: /tmp/contest-browser/node_modules/playwright
+          PLAYWRIGHT_BROWSERS_PATH: /tmp/contest-browser-browsers
+          BROWSER_EVIDENCE_DIR: target/browser-matrix/webkit
+        run: node scripts/browser/public-matrix.cjs webkit
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: public-browser-evidence
+          path: target/browser-matrix/
+          if-no-files-found: ignore

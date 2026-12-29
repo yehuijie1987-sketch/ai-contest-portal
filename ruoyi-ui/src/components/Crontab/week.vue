@@ -115,8 +115,16 @@ export default {
 	name: 'crontab-week',
 	props: ['check', 'cron'],
 	methods: {
+		normalizeInputs() {
+			this.cycle01 = this.checkNum(this.cycle01, 1, 7)
+			this.cycle02 = this.checkNum(this.cycle02, 1, 7)
+			this.average01 = this.checkNum(this.average01, 1, 4)
+			this.average02 = this.checkNum(this.average02, 1, 7)
+			this.weekday = this.checkNum(this.weekday, 1, 7)
+		},
 		// 单选按钮值变化时
 		radioChange() {
+			this.normalizeInputs()
 			if (this.radioValue !== 2 && this.cron.day !== '?') {
 				this.$emit('update', 'day', '?', 'week');
 			}
@@ -144,18 +152,21 @@ export default {
 
 		// 周期两个值变化时
 		cycleChange() {
+			this.normalizeInputs()
 			if (this.radioValue == '3') {
 				this.$emit('update', 'week', this.cycleTotal);
 			}
 		},
 		// 平均两个值变化时
 		averageChange() {
+			this.normalizeInputs()
 			if (this.radioValue == '4') {
 				this.$emit('update', 'week', this.averageTotal);
 			}
 		},
 		// 最近工作日值变化时
 		weekdayChange() {
+			this.normalizeInputs()
 			if (this.radioValue == '5') {
 				this.$emit('update', 'week', this.weekday + 'L');
 			}
@@ -177,19 +188,14 @@ export default {
 	computed: {
 		// 计算两个周期值
 		cycleTotal: function () {
-			this.cycle01 = this.checkNum(this.cycle01, 1, 7)
-			this.cycle02 = this.checkNum(this.cycle02, 1, 7)
 			return this.cycle01 + '-' + this.cycle02;
 		},
 		// 计算平均用到的值
 		averageTotal: function () {
-			this.average01 = this.checkNum(this.average01, 1, 4)
-			this.average02 = this.checkNum(this.average02, 1, 7)
 			return this.average02 + '#' + this.average01;
 		},
 		// 最近的工作日（格式）
 		weekdayCheck: function () {
-			this.weekday = this.checkNum(this.weekday, 1, 7)
 			return this.weekday;
 		},
 		// 计算勾选的checkbox值合集

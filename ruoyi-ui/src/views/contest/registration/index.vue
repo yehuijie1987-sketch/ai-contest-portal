@@ -88,7 +88,7 @@
         <el-button v-if="s.row.pending" v-hasPermi="['contest:registration:edit']" type="text" @click="manage(s.row,'clear','取消全部邀请')">清理</el-button>
       </template></el-table-column>
       <el-table-column label="作品数" prop="works" />
-      <el-table-column label="报名状态"><template slot-scope="s">{{ s.row.status === '1' ? '已退赛' : s.row.pending || s.row.size < info.teamMin || s.row.size > info.teamMax ? '待组队完成' : '已报名' }}</template></el-table-column>
+      <el-table-column label="报名状态"><template slot-scope="s">{{ s.row.status === '1' ? '已退赛' : s.row.pending || s.row.size &lt; info.teamMin || s.row.size &gt; info.teamMax ? '待组队完成' : '已报名' }}</template></el-table-column>
       <el-table-column label="操作" min-width="205"><template slot-scope="s">
         <el-button type="text" @click="members(s.row)">成员</el-button>
         <el-button v-if="s.row.status === '0' && info.mode !== 'self'" v-hasPermi="['contest:registration:import']" type="text" @click="extra = { ...s.row, realName: '', studentNo: '', userName: '' }; adding=true">补录</el-button>　
