@@ -7,7 +7,6 @@ import java.util.Collection;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.concurrent.TimeUnit;
-import javax.crypto.SecretKey;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -23,9 +22,13 @@ import com.ruoyi.common.utils.http.UserAgentUtils;
 import com.ruoyi.common.utils.ip.AddressUtils;
 import com.ruoyi.common.utils.ip.IpUtils;
 import com.ruoyi.common.utils.uuid.IdUtils;
-import io.jsonwebtoken.Claims;
-import io.jsonwebtoken.Jwts;
-import io.jsonwebtoken.security.Keys;
+import com.nimbusds.jose.JOSEException;
+import com.nimbusds.jose.JWSAlgorithm;
+import com.nimbusds.jose.JWSHeader;
+import com.nimbusds.jose.crypto.MACSigner;
+import com.nimbusds.jose.crypto.MACVerifier;
+import com.nimbusds.jwt.JWTClaimsSet;
+import com.nimbusds.jwt.SignedJWT;
 import jakarta.servlet.http.HttpServletRequest;
 
 /**
@@ -72,9 +75,9 @@ public class TokenService
         {
             try
             {
-                Claims claims = parseToken(token);
+                JWTClaimsSet claims = parseToken(token);
                 // 解析对应的权限以及用户信息
-                String uuid = (String) claims.get(Constants.LOGIN_USER_KEY);
+                String uuid = (String) claims.getClaim(Constants.LOGIN_USER_KEY);
                 String userKey = getTokenKey(uuid);
                 LoginUser user = redisCache.getCacheObject(userKey);
                 return user;
@@ -182,21 +185,29 @@ public class TokenService
      */
     private String createToken(Map<String, Object> claims)
     {
-        String token = Jwts.builder()
-                .claims(claims)
-                .signWith(getSigningKey(), Jwts.SIG.HS512).compact();
-        return token;
+        try
+        {
+            JWTClaimsSet.Builder claimsBuilder = new JWTClaimsSet.Builder();
+            claims.forEach(claimsBuilder::claim);
+            SignedJWT signedJWT = new SignedJWT(new JWSHeader(JWSAlgorithm.HS512), claimsBuilder.build());
+            signedJWT.sign(new MACSigner(getSigningKeyBytes()));
+            return signedJWT.serialize();
+        }
+        catch (JOSEException e)
+        {
+            throw new IllegalStateException("令牌签名失败", e);
+        }
     }
 
     /**
      * 从配置的秘钥派生签名密钥
      */
-    private SecretKey getSigningKey()
+    private byte[] getSigningKeyBytes()
     {
         try
         {
             MessageDigest digest = MessageDigest.getInstance("SHA-512");
-            return Keys.hmacShaKeyFor(digest.digest(secret.getBytes(StandardCharsets.UTF_8)));
+            return digest.digest(secret.getBytes(StandardCharsets.UTF_8));
         }
         catch (NoSuchAlgorithmException e)
         {
@@ -210,13 +221,21 @@ public class TokenService
      * @param token 令牌
      * @return 数据声明
      */
-    private Claims parseToken(String token)
+    private JWTClaimsSet parseToken(String token)
     {
-        return Jwts.parser()
-                .verifyWith(getSigningKey())
-                .build()
-                .parseSignedClaims(token)
-                .getPayload();
+        try
+        {
+            SignedJWT signedJWT = SignedJWT.parse(token);
+            if (!signedJWT.verify(new MACVerifier(getSigningKeyBytes())))
+            {
+                throw new JOSEException("令牌签名校验失败");
+            }
+            return signedJWT.getJWTClaimsSet();
+        }
+        catch (Exception e)
+        {
+            throw new IllegalArgumentException("令牌无效", e);
+        }
     }
 
     /**
@@ -227,7 +246,7 @@ public class TokenService
      */
     public String getUsernameFromToken(String token)
     {
-        Claims claims = parseToken(token);
+        JWTClaimsSet claims = parseToken(token);
         return claims.getSubject();
     }
 
