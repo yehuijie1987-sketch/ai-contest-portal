@@ -19,7 +19,7 @@ jobs:
       - name: 后端测试、打包及覆盖率门禁
         run: mvn -B -pl ruoyi-admin -am verify
       - name: 生成后端依赖树
-        run: mvn -B -pl ruoyi-admin -am dependency:tree -DoutputFile=target/maven-tree.txt
+        run: mvn -B -pl ruoyi-admin -am dependency:tree -DoutputFile=${{ github.workspace }}/target/maven-tree.txt
       - name: OSV critical/high 依赖门禁
         run: node scripts/security/osv-maven.cjs target/maven-tree.txt target/osv-maven-report.json
       - uses: actions/upload-artifact@v4

@@ -105,6 +105,8 @@ public class SecurityConfig
                     .requestMatchers(HttpMethod.GET, "/", "/*.html", "/**.html", "/**.css", "/**.js", "/profile/avatar/**").permitAll()
                     // Druid/Swagger 不匿名开放；Druid 控制台另在 application-druid.yml 中禁用
                     .requestMatchers("/druid/**", "/swagger-ui.html", "/v3/api-docs/**", "/swagger-ui/**").authenticated()
+                    // 性能监控仅允许超级管理员访问，管理地址默认仅监听本机
+                    .requestMatchers("/actuator/**").hasRole("admin")
                     // 除上面外的所有请求全部需要鉴权认证
                     .anyRequest().authenticated();
             })
