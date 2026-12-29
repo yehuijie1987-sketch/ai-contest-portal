@@ -6,6 +6,7 @@ import 'nprogress/nprogress.css'
 import { getToken } from '@/utils/auth'
 import { isPathMatch } from '@/utils/validate'
 import { isRelogin, eventQuery } from '@/utils/request'
+import { canAccessManagement } from '@/utils/permission'
 
 NProgress.configure({ showSpinner: false })
 
@@ -16,6 +17,7 @@ const isWhiteList = (path) => {
 }
 
 const canAccess = (to) => {
+  if (!canAccessManagement(to.path, store.getters.roles || [])) return false
   const requiredRoles = to.meta.roles || []
   return !requiredRoles.length || requiredRoles.some(role => (store.getters.roles || []).includes(role))
 }

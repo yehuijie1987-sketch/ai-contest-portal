@@ -1,5 +1,13 @@
 import store from '@/store'
 
+const MANAGEMENT_ROLES = ['admin', 'contest_admin']
+const MANAGEMENT_PREFIXES = ['/index', '/contest', '/system', '/tool', '/monitor', '/user']
+
+export function canAccessManagement(path, roles = []) {
+  const isManagement = path === '/' || MANAGEMENT_PREFIXES.some(prefix => path === prefix || path.startsWith(prefix + '/'))
+  return !isManagement || MANAGEMENT_ROLES.some(role => roles.includes(role))
+}
+
 /**
  * 字符权限校验
  * @param {Array} value 校验值

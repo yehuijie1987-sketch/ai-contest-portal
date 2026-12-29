@@ -22,7 +22,7 @@
 
     <div class="grid" v-loading="loading">
       <div v-for="(w, i) in rows" :key="w.projectId" class="work-card p-reveal" :class="'p-d' + Math.min((i % 4) + 2, 6)" @click="$router.push('/portal/works/' + w.projectId)">
-        <div class="cover" :style="w.coverUrl ? { backgroundImage: 'url(' + w.coverUrl + ')' } : {}">
+        <div class="cover" :style="coverStyle(w)">
           <template v-if="!w.coverUrl">
             <span class="cov-shape cov-c1"></span>
             <span class="cov-shape cov-c2"></span>
@@ -50,6 +50,7 @@
 
 <script>
 import { plazaWorks } from '@/api/contest/portal'
+import { isLocalProjectResource, projectResourceUrl } from '@/utils/projectResource'
 
 import { trackOptions } from '@/api/contest/review'
 export default {
@@ -66,6 +67,13 @@ export default {
   },
   created() { this.load() },
   methods: {
+    coverStyle(work) {
+      if (!work.coverUrl) return {}
+      const url = isLocalProjectResource(work.coverUrl)
+        ? projectResourceUrl(work.projectId, 'cover')
+        : this.$safeUrl(work.coverUrl)
+      return url === '#' ? {} : { backgroundImage: `url(${JSON.stringify(url)})` }
+    },
     load() {
       this.loading = true
       const params = { ...this.query, orderByVote: this.sort === 'hot' || undefined }
@@ -79,10 +87,11 @@ export default {
 </script>
 
 <style scoped>
-.page-head { display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: var(--sp-5); gap: var(--sp-4); }
+.page-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; margin-bottom: var(--sp-5); gap: var(--sp-4); }
+.head-left { min-width: 0; }
 .head-left .p-eyebrow { margin: 0 0 var(--sp-3); }
 .page-head h1 { font-size: 34px; margin: 0; line-height: 1.2; }
-.head-count { font-size: 40px; font-weight: 600; color: var(--ink); line-height: 1; }
+.head-count { font-size: 40px; font-weight: 600; color: var(--ink); line-height: 1; white-space: nowrap; flex-shrink: 0; }
 .head-count small { font-size: 13px; color: var(--text-3); font-weight: 400; margin-left: 6px; font-family: var(--font-body); }
 .filters { display: flex; gap: var(--sp-3); align-items: center; flex-wrap: wrap; padding-bottom: var(--sp-5); border-bottom: 1px solid var(--line); margin-bottom: var(--sp-5); }
 .grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--sp-4); min-height: 200px; }
@@ -110,5 +119,10 @@ export default {
 .meta-right { color: var(--text-3); }
 @media (max-width: 1100px) { .grid { grid-template-columns: repeat(3, 1fr); } }
 @media (max-width: 800px) { .grid { grid-template-columns: repeat(2, 1fr); } .page-head h1 { font-size: 26px; } }
-@media (max-width: 520px) { .grid { grid-template-columns: 1fr; } }
+@media (max-width: 520px) {
+  .grid { grid-template-columns: 1fr; }
+  .page-head { align-items: center; gap: var(--sp-2); }
+  .head-count { font-size: 28px; }
+  .head-count small { font-size: 12px; }
+}
 </style>

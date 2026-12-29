@@ -131,4 +131,14 @@ export default {
   .nav-links { display: none; }
   .portal-main:not(.landing) { padding: 24px 14px; }
 }
+@media (max-width: 520px) {
+  .nav-inner { gap: 10px; }
+  .brand-logo { width: 34px; height: 34px; }
+  .brand-text { font-size: 16px; }
+  .nav-user { flex-wrap: wrap; row-gap: 6px; white-space: normal; }
+  .nav-user .p-btn, .admin-switch { font-size: 12px; }
+  .nav-link-plain.nickname { display: none; }
+  .admin-switch + .nav-user { justify-content: flex-start; }
+  .nav-exit { margin-left: auto; }
+}
 </style>
