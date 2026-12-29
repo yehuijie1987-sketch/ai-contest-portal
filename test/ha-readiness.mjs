@@ -14,7 +14,7 @@ const login = async (base, u, p) => (await api(base, 'POST', '/login', { body: {
 const sleep = ms => new Promise(r => setTimeout(r, ms))
 
 async function main() {
-  const admin = await login(A, 'admin', process.env.ADMIN_PWD || 'Contest@2026#Admin')
+  const admin = await login(A, 'admin', process.env.ADMIN_PWD)
   const readyA = await api(A, 'GET', '/healthz/ready')
   const readyB = await api(B, 'GET', '/healthz/ready')
   if (AFTER) {

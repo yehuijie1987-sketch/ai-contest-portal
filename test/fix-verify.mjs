@@ -5,7 +5,7 @@ const rec = (id, name, pass, note = '') => { R.push({ id, pass: !!pass }); conso
 async function api(m, p, { token, body, params } = {}) { let u = BASE + p; if (params) u += '?' + new URLSearchParams(params); return (await fetch(u, { method: m, headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: 'Bearer ' + token } : {}) }, body: body ? JSON.stringify(body) : undefined })).json() }
 const login = async (u, p) => (await api('POST', '/login', { body: { username: u, password: p } })).token
 const suf = Date.now().toString(36)
-const admin = await login('admin', 'Contest@2026#Admin')
+const admin = await login('admin', process.env.ADMIN_PWD)
 const local = d => { const p = n => String(n).padStart(2, '0'); return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes()) + ':' + p(d.getSeconds()) }
 const stageInit = await api('GET', '/contest/stage/list', { token: admin, params: { pageNum: 1, pageSize: 50 } })
 const registerStage = stageInit.rows.find(s => s.stageCode === 'register'), reviewStage = stageInit.rows.find(s => s.stageCode === 'review')

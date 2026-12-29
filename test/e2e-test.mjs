@@ -31,7 +31,7 @@ const stu1 = 'test_a_' + suffix, stu2 = 'test_b_' + suffix
 
 async function main() {
   console.log('== 1. 管理端登录与基础数据 ==')
-  const admin = await login('admin', process.env.ADMIN_PWD || 'Contest@2026#Admin')
+  const admin = await login('admin', process.env.ADMIN_PWD)
   ok('admin 登录', !!admin)
   // 报名阶段需覆盖测试日（新增状态机校验）
   const stageInit = await api('GET', '/contest/stage/list', { token: admin, params: { pageNum: 1, pageSize: 50 } })

@@ -15,6 +15,7 @@ WEB_DIR=/var/www/contest
 DB_NAME=contest_portal
 DB_PASS="$(openssl rand -hex 24)"
 TOKEN_SECRET="$(openssl rand -hex 40)"
+REDIS_PASSWORD="$(openssl rand -hex 24)"
 [[ ! -e "$APP_DIR" && ! -e "$WEB_DIR" && ! -e /var/lib/mysql/mysql && ! -e /etc/nginx/nginx.conf && ! -e /etc/redis/redis.conf ]] || { echo "已有服务或数据，请使用全新主机"; exit 1; }
 ADMIN_PASSWORD="${ADMIN_PASSWORD:-}"   # 不设置则自动生成随机强密码并存入 root 专用文件
 CORS_ORIGINS="${CORS_ORIGINS:-}"        # 允许跨域的门户域名，如 https://contest.example.com，可逗号分隔
@@ -60,7 +61,7 @@ UPDATE sys_user SET status='1' WHERE user_name='ry';
 EOF
 
 echo "==> 4/7 配置 Redis（内网绑定）"
-printf '\nmaxmemory 192mb\nmaxmemory-policy noeviction\n' >> /etc/redis/redis.conf
+printf '\nrequirepass %s\nmaxmemory 192mb\nmaxmemory-policy noeviction\n' "${REDIS_PASSWORD}" >> /etc/redis/redis.conf
 systemctl restart redis-server
 
 echo "==> 5/7 部署预构建后端 + 前端"
@@ -86,6 +87,9 @@ server:
             max: 60
             min-spare: 5
 spring:
+    data:
+        redis:
+            password: "${REDIS_PASSWORD}"
     datasource:
         druid:
             initialSize: 2

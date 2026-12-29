@@ -70,7 +70,7 @@ async function cleanup() {
 }
 
 try {
-  admin = await login('admin', 'Contest@2026#Admin')
+  admin = await login('admin', process.env.ADMIN_PWD)
   originals = await getStages()
   await setStage('register', 1); await setStage('review', 1); await setStage('vote', 1)
 

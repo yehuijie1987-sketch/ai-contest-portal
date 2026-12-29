@@ -42,7 +42,7 @@ async function concurrentReads(concurrency, rounds) {
 
 async function main() {
   const suffix = Date.now().toString(36)
-  const admin = await login('admin', process.env.ADMIN_PWD || 'Contest@2026#Admin')
+  const admin = await login('admin', process.env.ADMIN_PWD)
 
   console.log('== 准备压测数据：1个作品 + 200个投票用户 ==')
   // 报名/投票阶段先覆盖测试日，再进行参赛确认与投稿

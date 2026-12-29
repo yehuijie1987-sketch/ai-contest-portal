@@ -24,7 +24,7 @@ const local = d => { const p = n => String(n).padStart(2, '0'); return d.getFull
 const activeSpan = { startTime: local(new Date(Date.now() - 86400000)), endTime: local(new Date(Date.now() + 86400000)) }
 
 async function main() {
-  const admin = await login('admin', process.env.ADMIN_PWD || 'Contest@2026#Admin')
+  const admin = await login('admin', process.env.ADMIN_PWD)
   const createdUsers = [], createdProjects = [], createdExperts = [], createdGroups = [], createdStages = []
   let schoolId, eventId, event2Id, studentId, managerId
   try {

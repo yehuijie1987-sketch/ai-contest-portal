@@ -29,6 +29,8 @@ docs              业务使用和升级文档
 
 要求 JDK 17、Maven 3.9、Node.js 和 MySQL 8、Redis。
 
+启动前必须通过环境变量或外部生产配置提供 `TOKEN_SECRET`、`DB_PASSWORD`。数据库默认使用 `contest_app` 最小权限账号，可通过 `DB_USERNAME` 调整；Redis 密码通过 `REDIS_PASSWORD` 注入。调试日志、devtools 和 API 文档默认关闭，仅在本机开发时按需开启。
+
 ```bash
 mvn -pl ruoyi-admin -am clean package -DskipTests
 cd ruoyi-ui

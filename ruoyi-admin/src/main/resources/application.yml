@@ -36,7 +36,7 @@ server:
 # 日志配置
 logging:
   level:
-    com.ruoyi: debug
+    com.ruoyi: ${APP_LOG_LEVEL:info}
     org.springframework: warn
 
 # 用户配置
@@ -72,7 +72,7 @@ spring:
   devtools:
     restart:
       # 热部署开关
-      enabled: true
+      enabled: ${SPRING_DEVTOOLS_RESTART_ENABLED:false}
   data:
     # redis 配置
     redis:
@@ -82,8 +82,8 @@ spring:
       port: 6379
       # 数据库索引
       database: 0
-      # 密码
-      password:
+      # 密码；本机开发可为空，生产环境必须注入
+      password: ${REDIS_PASSWORD:}
       # 连接超时时间
       timeout: 10s
       lettuce:
@@ -102,7 +102,7 @@ token:
   # 令牌自定义标识
   header: Authorization
   # 令牌密钥
-  secret: abcdefghijklmnopqrstuvwxyz
+  secret: ${TOKEN_SECRET}
   # 令牌有效期（默认30分钟）
   expireTime: 30
 
@@ -124,9 +124,10 @@ pagehelper:
 # Springdoc配置
 springdoc:
   api-docs:
+    enabled: ${SPRINGDOC_ENABLED:false}
     path: /v3/api-docs
   swagger-ui:
-    enabled: true
+    enabled: ${SWAGGER_UI_ENABLED:false}
     path: /swagger-ui.html
     tags-sorter: alpha
   group-configs:

@@ -13,7 +13,7 @@ const local = d => { const p = n => String(n).padStart(2, '0'); return d.getFull
 
 async function main() {
   console.log('== 1. 管理员导入专家 + 自动分组 ==')
-  const admin = await login('admin', process.env.ADMIN_PWD || 'Contest@2026#Admin')
+  const admin = await login('admin', process.env.ADMIN_PWD)
   // 评审阶段需覆盖测试日（新增定稿/打分状态机校验）
   const stageInit = await api('GET', '/contest/stage/list', { token: admin, params: { pageNum: 1, pageSize: 50 } })
   const reviewStage = stageInit.rows.find(s => s.stageCode === 'review')

@@ -14,8 +14,8 @@ const local = d => { const p = n => String(n).padStart(2, '0'); return d.getFull
 
 async function main() {
   const [a, b] = BASES
-  const adminA = await login(a, 'admin', process.env.ADMIN_PWD || 'Contest@2026#Admin')
-  const adminB = await login(b, 'admin', process.env.ADMIN_PWD || 'Contest@2026#Admin')
+  const adminA = await login(a, 'admin', process.env.ADMIN_PWD)
+  const adminB = await login(b, 'admin', process.env.ADMIN_PWD)
   ok('两个应用实例均可登录', !!adminA && !!adminB)
   const stageInit = await api(a, 'GET', '/contest/stage/list', { token: adminA, params: { pageNum: 1, pageSize: 50 } })
   const stages = ['register', 'submit', 'vote'].map(code => stageInit.rows.find(s => s.stageCode === code))

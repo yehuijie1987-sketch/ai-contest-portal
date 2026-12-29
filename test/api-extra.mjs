@@ -14,7 +14,7 @@ const local = d => { const p = n => String(n).padStart(2, '0'); return d.getFull
 const sleep = ms => new Promise(r => setTimeout(r, ms))
 
 async function main() {
-  const admin = await login('admin', process.env.ADMIN_PWD || 'Contest@2026#Admin')
+  const admin = await login('admin', process.env.ADMIN_PWD)
   const createdUsers = [], createdProjects = [], createdExperts = [], createdGroups = []
   const stageInit = await api('GET', '/contest/stage/list', { token: admin, params: { pageNum: 1, pageSize: 50 } })
   const registerStage = stageInit.rows.find(s => s.stageCode === 'register'), reviewStage = stageInit.rows.find(s => s.stageCode === 'review')

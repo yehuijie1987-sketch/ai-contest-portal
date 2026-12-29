@@ -29,7 +29,7 @@ function fillSchema(schema, name) {
   return fd
 }
 async function main() {
-  const admin = await login('admin', process.env.ADMIN_PWD || 'Contest@2026#Admin')
+  const admin = await login('admin', process.env.ADMIN_PWD)
   const schemaA = (await api('GET', '/portal/form/schema', { params: { track: 'A' } })).data
   const schemaB = (await api('GET', '/portal/form/schema', { params: { track: 'B' } })).data
   const pids = []
