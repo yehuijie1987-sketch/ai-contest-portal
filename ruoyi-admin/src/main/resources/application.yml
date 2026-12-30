@@ -161,6 +161,7 @@ management:
     address: ${MANAGEMENT_SERVER_ADDRESS:127.0.0.1}
   endpoints:
     web:
+      base-path: /manage
       exposure:
         include: health,info,metrics,prometheus
   endpoint:
