@@ -82,6 +82,15 @@ public class SecurityConfig
      * rememberMe          |   允许通过remember-me登录的用户访问
      * authenticated       |   用户登录后可访问
      */
+    /**
+     * 用 PathPattern 按请求路径直接匹配，避免 MvcRequestMatcher 依赖 HandlerMapping 内省
+     * 在 Spring Security 7 下对部分路径（如 @Anonymous 公开接口、actuator 探活）匹配失效导致误拒。
+     */
+    private static org.springframework.security.web.util.matcher.RequestMatcher pm(String pattern)
+    {
+        return org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher.withDefaults().matcher(pattern);
+    }
+
     @Bean
     protected SecurityFilterChain filterChain(HttpSecurity httpSecurity) throws Exception
     {
@@ -98,17 +107,17 @@ public class SecurityConfig
             .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             // 注解标记允许匿名访问的url
             .authorizeHttpRequests((requests) -> {
-                permitAllUrl.getUrls().forEach(url -> requests.requestMatchers(url).permitAll());
+                permitAllUrl.getUrls().forEach(url -> requests.requestMatchers(pm(url)).permitAll());
                 // 对于登录login 注册register 验证码captchaImage 允许匿名访问
-                requests.requestMatchers("/login", "/register", "/captchaImage", "/healthz/**").permitAll()
+                requests.requestMatchers(pm("/login"), pm("/register"), pm("/captchaImage"), pm("/healthz/**")).permitAll()
                     // 静态资源，可匿名访问
                     .requestMatchers(HttpMethod.GET, "/", "/*.html", "/**.html", "/**.css", "/**.js", "/profile/avatar/**").permitAll()
                     // Druid/Swagger 不匿名开放；Druid 控制台另在 application-druid.yml 中禁用
                     // 保留原有公开健康探活路径
-                    .requestMatchers("/actuator/health/**").permitAll()
-                    .requestMatchers("/druid/**", "/swagger-ui.html", "/v3/api-docs/**", "/swagger-ui/**").authenticated()
+                    .requestMatchers(pm("/actuator/health/**")).permitAll()
+                    .requestMatchers(pm("/druid/**"), pm("/swagger-ui.html"), pm("/v3/api-docs/**"), pm("/swagger-ui/**")).authenticated()
                     // 性能监控仅允许超级管理员访问，管理地址默认仅监听本机
-                    .requestMatchers("/manage/**").hasRole("admin")
+                    .requestMatchers(pm("/manage/**")).hasRole("admin")
                     // 除上面外的所有请求全部需要鉴权认证
                     .anyRequest().authenticated();
             })
